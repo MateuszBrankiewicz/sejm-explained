@@ -57,6 +57,8 @@ i rozbicie etykiety na funkcję i nazwisko dochodzą później z listy wypowiedz
 
 Zasady normalizacji tekstu:
 - CRLF i twarde łamanie linii → jedna spacja; wielokrotne spacje → jedna; bez wcięcia na początku akapitu.
+- Indeksy: `<sup>`/`<sub>` (z atrybutami lub bez) z cyframi i znakami +/− → znaki Unicode („m²”, „m⁻³”, „Ca²⁺”, „CO₂”); inna treść zostaje widoczna jako `^{…}` / `_{…}` (spacje zwinięte do jednej, nawiasy i klamry w środku jako ⁽⁾ / ₍₎, żeby nie kończyły wtrącenia); sąsiednie indeksy sklejają się („x²³”). Pusty indeks (`<sup> </sup>`) znika. Zagnieżdżone indeksy nie są obsługiwane (brak w danych). Dotyczy też tytułu punktu, a numer druku zachowuje indeks („123¹”).
+- Notatki stenografa rozpoznawane całymi słowami: „(Gwar na sali)” to wtrącenie, „(Gwarancje dla rodzin)” to treść.
 - Encje HTML zamienione na znaki. Dziwne znaki ze źródła zostają bez zmian (np. `˝Barwy dojrzałości˝` w 001).
 - Wtrącenia: `(Dzwonek)`, `(Oklaski)` itp. (speaker = null) oraz `(Poseł X: tekst)` (speaker = „Poseł X”) są wycinane z akapitu,
   a spacja przed znakiem interpunkcyjnym, która po nich zostaje, jest usuwana („ludzie (Dzwonek), osoby” → „ludzie, osoby”).

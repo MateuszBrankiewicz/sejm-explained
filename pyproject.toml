@@ -37,6 +37,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
 
 [dependency-groups]
 dev = [

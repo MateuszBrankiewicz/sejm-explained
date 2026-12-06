@@ -62,17 +62,27 @@ class Statement(BaseModel):
 API_BASE = "https://api.sejm.gov.pl/sejm"
 
 _H1 = re.compile(r"<h1>(.*?)</h1>", re.S)
-_H1_TEXT = re.compile(
-    r"(\d+)\. kadencja,\s*(\d+)\. posiedzenie,\s*(\d+)\. dzień \((\d{2})-(\d{2})-(\d{4})\)"
-)
+_H1_TEXT = re.compile(r"(\d+)\. kadencja,\s*(\d+)\. posiedzenie,\s*(\d+)\. dzień \((\d{2})-(\d{2})-(\d{4})\)")
 _SPEAKER_H2 = re.compile(r'<h2 class="mowca">(.*?)</h2>', re.S)
 _AGENDA = re.compile(
     r'<h2 class="punkt">\s*(\d+)\. punkt porządku dziennego:\s*</h2>\s*<p class="punkt-tytul">(.*?)</p>', re.S
 )
 _PRINTS = re.compile(r"\(druki? nr ([^)]*)\)")
-_PRINT_NUMBER = re.compile(r"\d+(?:-[A-Za-z0-9]+)?")
+# Superscript digits are kept as part of the number ("123<sup>1</sup>" -> "123¹").
+_PRINT_NUMBER = re.compile(r"\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?:-[A-Za-z0-9]+)?")
 _PARAGRAPH = re.compile(r"<p>(.*?)</p>", re.S)
 _TAG = re.compile(r"<[^>]+>")
+# Units and formulas: "m<SUP>2</SUP>" -> "m²", "m<sup>-3</sup>" -> "m⁻³", "CO<sub>2</sub>" -> "CO₂".
+# Anything that has no Unicode form stays visible as "^{...}" / "_{...}" instead of being glued to the word.
+_SCRIPT = re.compile(r"<(sup|sub)\b[^>]*>(.*?)</\1\s*>", re.I | re.S)
+_SCRIPT_CHARS = "0123456789+-\u2212"  # U+2212 is the minus sign
+_SUP_MAP = str.maketrans(_SCRIPT_CHARS, "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻")
+_SUB_MAP = str.maketrans(_SCRIPT_CHARS, "₀₁₂₃₄₅₆₇₈₉₊₋₋")
+SUPERSCRIPT_CHARS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻"
+SUBSCRIPT_CHARS = "₀₁₂₃₄₅₆₇₈₉₊₋"
+# Inside "^{...}" brackets become script brackets, so they cannot end an interjection "(...)" or the "{...}".
+_SUP_BRACKETS = str.maketrans("(){}", "⁽⁾⁽⁾")
+_SUB_BRACKETS = str.maketrans("(){}", "₍₎₍₎")
 _WS = re.compile(r"\s+")
 _UNSPOKEN = "(tekst niewygłoszony)"
 
@@ -96,16 +106,33 @@ _STENO_NOTES = (
     "Okrzyki",
     "Głos z sali",
     "Głosy z sali",
+    "Wypowiedź poza mikrofonem",
     "Wznowienie posiedzenia",
     "Przerwa w posiedzeniu",
     "Posłowie wstają",
     "Minutą ciszy",
 )
+_STENO_NOTE = re.compile(
+    rf"(?:{'|'.join(map(re.escape, _STENO_NOTES))})\b"
+)  # whole words: "Gwar", not "Gwarancje"
 _PUNCTUATION = (",", ".", ";", ":", "!", "?", "…")
+
+
+def _render_script(m: re.Match[str]) -> str:
+    sup = m[1].lower() == "sup"
+    content = _WS.sub(" ", html_lib.unescape(_TAG.sub("", m[2]))).strip()
+    if not content:
+        return ""  # empty <sup> </sup> carries nothing
+    compact = content.replace(" ", "")
+    if compact and all(ch in _SCRIPT_CHARS for ch in compact):
+        return compact.translate(_SUP_MAP if sup else _SUB_MAP)
+    content = content.translate(_SUP_BRACKETS if sup else _SUB_BRACKETS)
+    return f"{'^' if sup else '_'}{{{content}}}"
 
 
 def _clean(fragment: str) -> str:
     """Strip tags, decode entities, collapse whitespace (including line breaks and NBSP)."""
+    fragment = _SCRIPT.sub(_render_script, fragment)
     return _WS.sub(" ", html_lib.unescape(_TAG.sub("", fragment))).strip()
 
 
@@ -130,7 +157,7 @@ def _classify(inner: str) -> tuple[str | None, str] | None:
     m = _SPEAKER_INTERJECTION.fullmatch(inner)
     if m:
         return m[1].strip(), m[2].strip()
-    if inner.startswith(_STENO_NOTES):
+    if _STENO_NOTE.match(inner):
         return None, inner
     return None
 

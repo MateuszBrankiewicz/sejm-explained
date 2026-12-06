@@ -25,13 +25,14 @@ def paras(*texts: str) -> str:
         ("Sprawozdanie Komisji o projekcie ustawy o czymś (druki nr 3138 i 3329).", ["3138", "3329"]),
         ("Sprawozdanie Komisji o projektach ustaw (druki nr 1, 2 i 3).", ["1", "2", "3"]),
         ("Sprawozdanie Komisji o projekcie ustawy (druki nr 3138 i 3138-A).", ["3138", "3138-A"]),
+        ("Sprawozdanie Komisji o projekcie ustawy (druk nr 123<sup>1</sup>).", ["123¹"]),
         ("Pytania w sprawach bieżących.", []),
     ],
 )
 def test_prints_from_agenda_title(title: str, prints: list[str]) -> None:
     s = parse_page(page(paras("Dziękuję."), agenda_title=title))
     assert s.agenda_item is not None
-    assert s.agenda_item.title == title
+    assert s.agenda_item.title == title.replace("<sup>1</sup>", "¹")
     assert s.agenda_item.prints == prints
 
 
@@ -60,6 +61,39 @@ def test_voice_from_the_floor_has_no_speaker_but_keeps_text() -> None:
     seg = s.segments[0]
     assert seg.paragraphs == ["To jest dobra ustawa. Dziękuję."]
     assert [(i.speaker, i.text) for i in seg.interjections] == [(None, "Głos z sali: Nieprawda!")]
+
+
+@pytest.mark.parametrize(
+    "note", ["Wypowiedź poza mikrofonem", "Wypowiedź poza mikrofonem, dzwonek", "Gwar na sali, dzwonek"]
+)
+def test_other_stenographer_notes_are_interjections(note: str) -> None:
+    s = parse_page(page(paras(f"Zdanie. ({note}) Dalej.")))
+    assert s.segments[0].paragraphs == ["Zdanie. Dalej."]
+    assert [(i.speaker, i.text) for i in s.segments[0].interjections] == [(None, note)]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Gwarancje dla rodzin, druk nr 12",
+        "Brawurowo przeprowadzona akcja",
+        "Oklaskiwany projekt",
+        "Dzwonkowa sprawa",
+    ],
+)
+def test_content_starting_like_a_stenographer_note_stays(content: str) -> None:
+    s = parse_page(page(paras(f"Mamy ustawę ({content}) w Sejmie.")))
+    assert s.segments[0].paragraphs == [f"Mamy ustawę ({content}) w Sejmie."]
+    assert s.segments[0].interjections == []
+
+
+def test_footnote_with_bracket_inside_interjection() -> None:
+    s = parse_page(page(paras("(Poseł Jan Kowalski: Art. 5<sup>a)</sup> jest zły.) Dalej.")))
+    seg = s.segments[0]
+    assert seg.paragraphs == ["Dalej."]
+    assert [(i.speaker, i.text) for i in seg.interjections] == [
+        ("Poseł Jan Kowalski", "Art. 5^{a⁾} jest zły.")
+    ]
 
 
 def test_female_mp_interjection() -> None:
@@ -99,6 +133,27 @@ def test_interjection_spanning_lines() -> None:
 def test_html_entities_are_decoded() -> None:
     s = parse_page(page(paras("Wystawa &quot;Barwy&quot;&nbsp;i &#8222;cytat&#8221; &amp; reszta.")))
     assert s.segments[0].paragraphs == ['Wystawa "Barwy" i „cytat” & reszta.']
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("Ośrodek miał 2 m<SUP>2</SUP>. Dzisiaj nie.", "Ośrodek miał 2 m². Dzisiaj nie."),
+        ("Emisje CO<sub>2</sub> spadły.", "Emisje CO₂ spadły."),
+        ("Gęstość w kg/m<sup>-3</sup>.", "Gęstość w kg/m⁻³."),
+        ('Pole 2 m<sup class="x">2</sup>.', "Pole 2 m²."),
+        ("Jon Ca<sup>2+</sup> i H<sub>2</sub>O.", "Jon Ca²⁺ i H₂O."),
+        ("Przypis do ustawy<sup>a)</sup> jest tu.", "Przypis do ustawy^{a⁾} jest tu."),
+        ("Zob.<sup>pkt 1  lit. a</sup> dalej.", "Zob.^{pkt 1 lit. a} dalej."),
+        ("Uwaga<sup>uwaga {x}</sup> koniec.", "Uwaga^{uwaga ⁽x⁾} koniec."),
+        ("Wzór x<sup>2</sup><sup>3</sup>.", "Wzór x²³."),
+        ("Pusty<sup> </sup> indeks i <sub></sub> też.", "Pusty indeks i też."),
+        ("Zwykły <b>pogrubiony</b> tekst.", "Zwykły pogrubiony tekst."),
+    ],
+)
+def test_inline_tags(source: str, expected: str) -> None:
+    s = parse_page(page(paras(source)))
+    assert s.segments[0].paragraphs == [expected]
 
 
 def test_whitespace_is_normalized() -> None:
