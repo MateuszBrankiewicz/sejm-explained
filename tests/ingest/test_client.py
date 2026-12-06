@@ -15,7 +15,12 @@ Contract under test (sejm.ingest.client):
   the min_interval_s limit applies to retries too
 - usable as a context manager; close() closes the HTTP connection
 - ApiError after the retries run out ("<n> attempts" in the message), or at once for other 4xx
-- writes go through a temporary file + rename, so an interrupted run leaves no half file
+- writes go through a temporary file + fsync + rename, so an interrupted run leaves no half file;
+  cache files get mode 0644 (mkstemp alone would give 0600)
+- a cache file that is not valid JSON (e.g. truncated by a power cut) counts as missing: fetched again
+- refresh=True with keep rejecting the new answer: the cached copy stays and is returned (an API that
+  briefly answers {"statements": []} must not erase a day that was already downloaded)
+- retries < 0 is rejected in the constructor with ValueError
 - assumption: paths have no query string (?limit=...); the client rejects them with ValueError
   until an endpoint needs them and we decide how to name their cache files
 """
@@ -227,6 +232,63 @@ def test_interrupted_write_leaves_no_target_file(tmp_path: Path, monkeypatch: py
     with pytest.raises(OSError):
         client.get_json("term10/mp")
     assert not (tmp_path / "term10/mp.json").exists()
+    assert [p for p in tmp_path.rglob("*") if p.is_file()] == []  # temporary file cleaned up
+
+
+def test_cache_files_are_readable_by_others(tmp_path: Path) -> None:
+    # mkstemp creates 0600 files; data/raw must stay readable e.g. for a container with another uid.
+    client = make_client(tmp_path, Recorder(ok_json({"a": 1}), ok_html("<p>x</p>")))
+    client.get_json("term10/mp")
+    client.get_html("term10/proceedings/69/2026-11-18/transcripts/2")
+
+    for name in ("term10/mp.json", "term10/proceedings/69/2026-11-18/transcripts/2.html"):
+        assert (tmp_path / name).stat().st_mode & 0o777 == 0o644
+
+
+def test_write_is_fsynced_before_rename(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    real_fsync, real_replace = os.fsync, os.replace
+
+    def fsync(fd: int) -> None:
+        calls.append("fsync")
+        real_fsync(fd)
+
+    def replace(src: str, dst: object) -> None:
+        calls.append("replace")
+        real_replace(src, dst)  # pyright: ignore[reportArgumentType]
+
+    monkeypatch.setattr(os, "fsync", fsync)
+    monkeypatch.setattr(os, "replace", replace)
+    make_client(tmp_path, Recorder(ok_json({"a": 1}))).get_json("term10/mp")
+
+    assert calls == ["fsync", "replace"]
+
+
+def test_corrupt_cache_file_is_fetched_again(tmp_path: Path) -> None:
+    # A power cut can leave an empty or truncated file; it must not break every later run.
+    cached = tmp_path / "term10/mp.json"
+    cached.parent.mkdir(parents=True)
+    cached.write_text('{"a": ', encoding="utf-8")
+    rec = Recorder(ok_json({"a": 1}))
+
+    assert make_client(tmp_path, rec).get_json("term10/mp") == {"a": 1}
+    assert len(rec.requests) == 1
+    assert json.loads(cached.read_text(encoding="utf-8")) == {"a": 1}
+
+
+def test_refresh_rejected_by_keep_returns_the_cached_copy(tmp_path: Path) -> None:
+    path = "term10/proceedings/71/2026-12-02/transcripts"
+    rec = Recorder(ok_json({"statements": [{"num": 0}]}), ok_json({"statements": []}))
+    client = make_client(tmp_path, rec)
+
+    def keep(data: Any) -> bool:
+        return bool(data["statements"])
+
+    client.get_json(path, keep=keep)
+
+    assert client.get_json(path, refresh=True, keep=keep) == {"statements": [{"num": 0}]}
+    assert len(rec.requests) == 2
+    assert json.loads((tmp_path / f"{path}.json").read_text(encoding="utf-8")) == {"statements": [{"num": 0}]}
 
 
 # --- retries ---
@@ -421,8 +483,14 @@ def test_context_manager_closes_the_connection(tmp_path: Path) -> None:
     with make_client(tmp_path, Recorder(ok_json({}))) as client:
         client.get_json("term10/mp")
 
-    with pytest.raises(RuntimeError):  # httpx refuses requests on a closed client
+    # httpx refuses requests on a closed client; match= so that an ApiError (a RuntimeError too) fails
+    with pytest.raises(RuntimeError, match="closed"):
         client.get_json("term10/other")
+
+
+def test_negative_retries_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="retries"):
+        SejmClient(BASE, tmp_path, retries=-1)
 
 
 def test_from_settings_uses_rate_and_timeout(tmp_path: Path) -> None:

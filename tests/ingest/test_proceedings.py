@@ -6,13 +6,18 @@ Contract under test (sejm.ingest.proceedings):
 - days_to_fetch(term, proceedings_json, today, refresh_days=7) -> list[SittingDay], sorted by day
 - days from the last refresh_days days get refresh=True: the transcript list can be published
   late or grow after the first download, so the cached copy is not trusted yet
+- a malformed date is skipped with a warning (logged), like other malformed entries: one bad
+  value in the API must not stop the whole download
 - transcripts_published(data) -> bool: the keep= rule for .../transcripts answers. The API returns
   {"statements": [...]} also for days without a transcript yet (spike: sitting 72, 0 statements);
   such an answer is not saved, so any later run asks again, even after the refresh window
 """
 
+import logging
 from datetime import date
 from typing import Any
+
+import pytest
 
 from sejm.ingest.proceedings import SittingDay, days_to_fetch, transcripts_published
 
@@ -69,6 +74,15 @@ def test_entries_missing_the_keys_are_ignored() -> None:
     ]
 
     assert [d.proceeding for d in days_to_fetch(10, entries, TODAY)] == [69]
+
+
+def test_malformed_date_is_skipped_with_a_warning(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="sejm.ingest.proceedings"):
+        days = days_to_fetch(10, [proc(69, "2026-11-18", "18.11.2026", None)], TODAY)  # pyright: ignore[reportArgumentType]
+
+    assert [d.day for d in days] == [date(2026, 11, 18)]
+    assert "18.11.2026" in caplog.text
+    assert "69" in caplog.text
 
 
 def test_recent_days_are_marked_for_refresh() -> None:

@@ -3,10 +3,13 @@
 The contract is defined by tests/ingest/test_proceedings.py.
 """
 
+import logging
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, cast
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -35,7 +38,7 @@ def days_to_fetch(
 
 
 def _sitting_dates(proceedings_json: Iterable[Any]) -> Iterator[tuple[int, date]]:
-    """(proceeding number, day) pairs; entries without a positive number or a list of dates are skipped."""
+    """(proceeding number, day) pairs; malformed entries and dates are skipped (bad dates with a warning)."""
     for entry in proceedings_json:
         if not isinstance(entry, dict):
             continue
@@ -44,7 +47,12 @@ def _sitting_dates(proceedings_json: Iterable[Any]) -> Iterator[tuple[int, date]
         if not isinstance(number, int) or number <= 0 or not isinstance(dates, list):
             continue
         for raw in cast(list[Any], dates):
-            yield number, date.fromisoformat(str(raw))
+            try:
+                day = date.fromisoformat(str(raw))
+            except ValueError:
+                log.warning("proceeding %d: skipping malformed date %r", number, raw)
+                continue
+            yield number, day
 
 
 def transcripts_published(data: Any) -> bool:

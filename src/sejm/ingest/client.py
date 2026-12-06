@@ -38,6 +38,8 @@ class SejmClient:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        if retries < 0:
+            raise ValueError(f"retries must be >= 0, got {retries}")
         self.base_url = base_url
         self.raw_dir = Path(raw_dir)
         self.timeout_s = timeout_s
@@ -64,8 +66,9 @@ class SejmClient:
     def get_json(self, path: str, refresh: bool = False, keep: Callable[[Any], bool] | None = None) -> Any:
         path = _normalize(path)
         target = self.raw_dir / f"{path}.json"
-        if (cached := _read_cache(target, refresh)) is not None:
-            return json.loads(cached)
+        cached = _read_json_cache(target)
+        if cached is not _MISSING and not refresh:
+            return cached
 
         response = self._fetch(path)
         try:
@@ -74,7 +77,9 @@ class SejmClient:
             raise ApiError(f"GET {path}: answer is not valid JSON ({e})") from e
         if keep is None or keep(data):
             _write_atomic(target, response.text)
-        return data
+            return data
+        # Rejected answer: an earlier good copy (refresh=True) is better than e.g. {"statements": []}.
+        return data if cached is _MISSING else cached
 
     def get_html(self, path: str, refresh: bool = False) -> str:
         path = _normalize(path)
@@ -104,15 +109,15 @@ class SejmClient:
 
     def _fetch(self, path: str) -> httpx.Response:
         url = f"{self.base_url.rstrip('/')}/{path}"
-        attempts = self.retries + 1
-        for attempt in range(1, attempts + 1):
+        for attempt in range(1, self.retries + 1):
             try:
                 return self._attempt(path, url)
             except _Retryable as e:
-                if attempt == attempts:
-                    raise ApiError(f"GET {path} failed after {attempts} attempts: {e}") from e
                 self._pause(self._backoff_s(attempt, e.retry_after))
-        raise ApiError(f"GET {path}: retries={self.retries} leaves no attempt")
+        try:
+            return self._attempt(path, url)
+        except _Retryable as e:
+            raise ApiError(f"GET {path} failed after {self.retries + 1} attempts: {e}") from e
 
     def _attempt(self, path: str, url: str) -> httpx.Response:
         """One request: the response, ApiError for a final failure, _Retryable for a temporary one."""
@@ -178,6 +183,19 @@ def _retry_after_s(response: httpx.Response) -> float | None:
         return None
 
 
+_MISSING: Any = object()
+
+
+def _read_json_cache(target: Path) -> Any:
+    """Cached JSON, or _MISSING when the file is absent or unreadable (e.g. truncated by a power cut)."""
+    try:
+        return json.loads(target.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return _MISSING
+    except ValueError:  # JSONDecodeError and UnicodeDecodeError: fetch again and overwrite
+        return _MISSING
+
+
 def _read_cache(target: Path, refresh: bool) -> str | None:
     """Cached text, or None when it is missing or refresh=True asks to fetch again."""
     if refresh or not target.is_file():
@@ -186,12 +204,18 @@ def _read_cache(target: Path, refresh: bool) -> str | None:
 
 
 def _write_atomic(target: Path, text: str) -> None:
-    """Temporary file in the same directory + rename: an interrupted run leaves no half file."""
+    """Temporary file in the same directory + fsync + rename: an interrupted run leaves no half file.
+
+    mkstemp creates the file as 0600; chmod to 0644 so that data/raw is readable by other users.
+    """
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, target)
     except BaseException:
         with contextlib.suppress(OSError):
