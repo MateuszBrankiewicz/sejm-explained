@@ -1,0 +1,29 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+data/*
+!data/.gitkeep
+.env.*
+!.env.example
+
+# build / testy
+dist/
+build/
+*.egg-info/
+.coverage
+htmlcov/
+
+# notebooki i modele (M6)
+.ipynb_checkpoints/
+*.gguf
+*.safetensors
+models/
+outputs/
+
+# edytory / system
+.idea/
+.vscode/
+.DS_Store

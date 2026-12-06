@@ -1,0 +1,31 @@
+
+=== Kadencja 8 ===
+  posiedzeń: 86 (nr 1–86, 2015-11-12 … 2019-10-16)
+  pos. 1 (2015-11-12): transcripts HTTP 200, wypowiedzi: 38 | wypowiedź 1 HTML: HTTP 200, 11840 B, typ text/html;charset=UTF-8 | PDF: HTTP 200, 396 KB
+    głosowania pos. 1: HTTP 200, 78 | szczegóły gł. 1: HTTP 200, imienne głosy: True
+  pos. 86 (2019-09-11): transcripts HTTP 200, wypowiedzi: 245 | wypowiedź 1 HTML: HTTP 200, 7781 B, typ text/html;charset=UTF-8 | PDF: HTTP 200, 2565 KB
+    głosowania pos. 86: HTTP 200, 126 | szczegóły gł. 1: HTTP 200, imienne głosy: True
+
+=== Kadencja 7 ===
+  posiedzeń: 102 (nr 1–102, 2011-11-17 … 2015-10-09)
+  pos. 1 (2011-11-17): transcripts HTTP 200, wypowiedzi: 26 | wypowiedź 1 HTML: HTTP 200, 1047 B, typ text/html;charset=UTF-8 | PDF: HTTP 200, 249 KB
+    głosowania pos. 1: HTTP 200, 44 | szczegóły gł. 1: HTTP 200, imienne głosy: True
+  pos. 102 (2015-10-08): transcripts HTTP 200, wypowiedzi: 248 | wypowiedź 1 HTML: HTTP 200, 2405 B, typ text/html;charset=UTF-8 | PDF: HTTP 200, 2269 KB
+    głosowania pos. 102: HTTP 200, 80 | szczegóły gł. 1: HTTP 200, imienne głosy: True
+
+=== Kadencja 6 ===
+  proceedings: HTTP 200, brak danych
+
+=== Kadencja 5 ===
+  proceedings: HTTP 200, brak danych
+
+=== Paginacja (kadencja 10) ===
+  interpellations limit=50: HTTP 200, zwrócono 50
+  interpellations limit=500: HTTP 200, zwrócono 500
+  interpellations limit=5000: HTTP 200, zwrócono 5000
+  prints (bez limitu): HTTP 200, zwrócono 3705
+
+=== Seria 10 zapytań bez przerwy ===
+  kody: [200, 200, 200, 200, 200, 200, 200, 200, 200, 200]
+mediana 0.68 max 35.94 n 38 bledy []
+{'Content-Language': {'en-US'}, 'Access-Control-Max-Age': {'7200'}}
