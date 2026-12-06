@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,5 +13,5 @@ class Settings(BaseSettings):
     api_base: str = "https://api.sejm.gov.pl/sejm"
     term: int = 10
     raw_dir: Path = Path("data/raw")
-    request_timeout_s: float = 60.0
-    requests_per_second: float = 1.0
+    request_timeout_s: float = Field(default=60.0, gt=0)
+    requests_per_second: float = Field(default=1.0, gt=0)

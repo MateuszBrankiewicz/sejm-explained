@@ -53,12 +53,12 @@ Razem ok. 5–6 miesięcy. Bez M6: ok. 4,5 miesiąca.
 - klient API: timeout i błąd 5xx → ponowienie, a po wyczerpaniu prób czytelny błąd (serwer udawany w teście, bez prawdziwego API).
 
 Tydzień 1 — szkielet i format wypowiedzi
-- [ ] Repo: `uv init`, struktura `src/sejm/{ingest,db,search,api}`, `docker-compose.yml` z Postgresem + pgvector, `.env.example`, `Makefile`.
-- [ ] Rozebrać HTML jednej wypowiedzi: gdzie jest mówca, klub, funkcja (marszałek / poseł / minister), punkt porządku. Zapisać 3–5 przykładów jako pliki testowe.
+- [x] Repo: `uv init`, struktura `src/sejm/{ingest,db,search,api}`, `docker-compose.yml` z Postgresem + pgvector, `.env.example`, `Makefile`.
+- [x] Rozebrać HTML jednej wypowiedzi: gdzie jest mówca, klub, funkcja (marszałek / poseł / minister), punkt porządku. Zapisać 3–5 przykładów jako pliki testowe.
 - [x] Ułożyć **20 pierwszych pytań testowych** (po kilka z każdego typu z PRD §4) — jeszcze bez odpowiedzi, same pytania.
 
 Tydzień 2 — klient i pobieranie
-- [ ] Klient API: timeout 60 s, 3 ponowne próby z rosnącym odstępem, 1–2 zapytania/s, zapis surowych odpowiedzi na dysk (`data/raw/...`), ponowne uruchomienie nie pobiera drugi raz tego samego.
+- [x] Klient API: timeout 60 s, 3 ponowne próby z rosnącym odstępem, 1–2 zapytania/s, zapis surowych odpowiedzi na dysk (`data/raw/...`), ponowne uruchomienie nie pobiera drugi raz tego samego.
 - [ ] Pobrać jedno posiedzenie od początku do końca, potem całą kadencję w tle (pomijać posiedzenia z przyszłą datą).
 - [ ] Posłowie, kluby, druki, głosowania (z wynikami imiennymi).
 - [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie mówi, co się zmieniło (brak ETag), więc porównujemy sami.
@@ -216,7 +216,7 @@ Można pominąć, jeśli goni czas: demo działa bez niego. Ale to najciekawsza 
 
 ## Najbliższe kroki (ten weekend)
 
-1. Założyć repo projektu z Postgresem + pgvector w Docker Compose i pytestem.
-2. Rozebrać HTML jednej wypowiedzi, zapisać przykłady i napisać do nich pierwsze (czerwone) testy parsera.
-3. Pobrać jedno całe posiedzenie.
-4. Spisać 20 pierwszych pytań.
+1. ~~Założyć repo projektu z Postgresem + pgvector w Docker Compose i pytestem.~~ (zrobione)
+2. ~~Rozebrać HTML jednej wypowiedzi, zapisać przykłady i napisać do nich pierwsze (czerwone) testy parsera.~~ (zrobione)
+3. Pobrać jedno całe posiedzenie. ← teraz: skrypt pobierający (klient API i wybór dni posiedzeń gotowe)
+4. ~~Spisać 20 pierwszych pytań.~~ (zrobione, 26 w `eval/pytania.jsonl`)

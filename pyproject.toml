@@ -31,7 +31,17 @@ target-version = "py312"
 extend-exclude = ["spike-api"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "TID251", "ANN401"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Any and cast switch type checking off (like `any` / `as` in TypeScript). JSON: sejm.jsontypes.JSON,
+# unknown values: object + isinstance. At a boundary with untyped code, a justified `# noqa: TID251`.
+"typing.Any".msg = "Any switches off type checking: use sejm.jsontypes.JSON or object + isinstance"
+"typing_extensions.Any".msg = "Any switches off type checking: use sejm.jsontypes.JSON or object + isinstance"
+"typing.cast".msg = "cast is unchecked: narrow with isinstance instead"
+
+[tool.ruff.lint.isort]
+known-first-party = ["sejm"]
 
 [tool.pyright]
 include = ["src", "tests"]
