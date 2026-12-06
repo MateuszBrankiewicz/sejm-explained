@@ -5,7 +5,7 @@ Contract under test (sejm.ingest.client):
              min_interval_s=1.0, max_wait_s=60.0, sleep=time.sleep, clock=time.monotonic)
   The settings are public attributes with the same names (base_url, raw_dir, timeout_s, ...).
 - SejmClient.from_settings(settings): min_interval_s = 1 / requests_per_second
-- get_json(path, refresh=False, keep=None) -> Any   cached at raw_dir/<path>.json
+- get_json(path, refresh=False, keep=None) -> JSON  cached at raw_dir/<path>.json
 - get_html(path, refresh=False) -> str              cached at raw_dir/<path>.html
 - refresh=True skips the cache read (lists that change retroactively) and overwrites the file
 - keep(data) -> bool decides whether a JSON answer is saved; the client itself knows nothing about
@@ -30,13 +30,13 @@ import os
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
 
 from sejm.config import Settings
 from sejm.ingest.client import ApiError, SejmClient
+from sejm.jsontypes import JSON
 
 BASE = "https://api.test/sejm"
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -192,8 +192,8 @@ def test_keep_false_returns_the_answer_but_does_not_save_it(tmp_path: Path) -> N
     rec = Recorder(ok_json({"statements": []}), ok_json({"statements": [{"num": 0}]}))
     client = make_client(tmp_path, rec)
 
-    def keep(data: Any) -> bool:
-        return bool(data["statements"])
+    def keep(data: JSON) -> bool:
+        return isinstance(data, dict) and bool(data.get("statements"))
 
     assert client.get_json(path, keep=keep) == {"statements": []}
     assert not (tmp_path / f"{path}.json").exists()
@@ -281,8 +281,8 @@ def test_refresh_rejected_by_keep_returns_the_cached_copy(tmp_path: Path) -> Non
     rec = Recorder(ok_json({"statements": [{"num": 0}]}), ok_json({"statements": []}))
     client = make_client(tmp_path, rec)
 
-    def keep(data: Any) -> bool:
-        return bool(data["statements"])
+    def keep(data: JSON) -> bool:
+        return isinstance(data, dict) and bool(data.get("statements"))
 
     client.get_json(path, keep=keep)
 

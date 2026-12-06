@@ -2,7 +2,6 @@
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -11,7 +10,7 @@ from sejm.ingest.statements import DayOverview, Statement
 from .helpers import FIXTURES, STATEMENT_FILES, parse_file
 
 
-def load_expected(html_path: Path) -> dict[str, Any]:
+def load_expected(html_path: Path) -> dict[str, object]:
     return json.loads(html_path.with_suffix(".json").read_text(encoding="utf-8"))
 
 

@@ -15,17 +15,17 @@ Contract under test (sejm.ingest.proceedings):
 
 import logging
 from datetime import date
-from typing import Any
 
 import pytest
 
 from sejm.ingest.proceedings import SittingDay, days_to_fetch, transcripts_published
+from sejm.jsontypes import JSON
 
 TODAY = date(2026, 12, 6)
 
 
-def proc(number: int, *dates: str) -> dict[str, Any]:
-    return {"number": number, "title": f"{number}. Posiedzenie Sejmu RP", "dates": list(dates)}
+def proc(number: int, *dates: JSON) -> JSON:
+    return {"number": number, "title": f"{number}. Posiedzenie Sejmu RP", "dates": [*dates]}
 
 
 def test_past_days_are_fetched() -> None:
@@ -67,7 +67,7 @@ def test_entries_without_number_or_dates_are_ignored() -> None:
 
 
 def test_entries_missing_the_keys_are_ignored() -> None:
-    entries: list[dict[str, Any]] = [
+    entries: list[JSON] = [
         {"number": 70, "title": "bez dat"},
         {"dates": ["2026-11-01"], "title": "bez numeru"},
         proc(69, "2026-11-18"),
@@ -78,7 +78,7 @@ def test_entries_missing_the_keys_are_ignored() -> None:
 
 def test_malformed_date_is_skipped_with_a_warning(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.WARNING, logger="sejm.ingest.proceedings"):
-        days = days_to_fetch(10, [proc(69, "2026-11-18", "18.11.2026", None)], TODAY)  # pyright: ignore[reportArgumentType]
+        days = days_to_fetch(10, [proc(69, "2026-11-18", "18.11.2026", None)], TODAY)
 
     assert [d.day for d in days] == [date(2026, 11, 18)]
     assert "18.11.2026" in caplog.text

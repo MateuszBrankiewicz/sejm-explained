@@ -10,13 +10,15 @@ import os
 import tempfile
 import time
 from collections.abc import Callable
+from enum import Enum, auto
 from pathlib import Path
 from types import TracebackType
-from typing import Any, Self
+from typing import Literal, Self
 
 import httpx
 
 from sejm.config import Settings
+from sejm.jsontypes import JSON
 
 
 class ApiError(RuntimeError):
@@ -63,23 +65,23 @@ class SejmClient:
 
     # --- public API ---
 
-    def get_json(self, path: str, refresh: bool = False, keep: Callable[[Any], bool] | None = None) -> Any:
+    def get_json(self, path: str, refresh: bool = False, keep: Callable[[JSON], bool] | None = None) -> JSON:
         path = _normalize(path)
         target = self.raw_dir / f"{path}.json"
         cached = _read_json_cache(target)
-        if cached is not _MISSING and not refresh:
+        if cached is not _Cache.MISSING and not refresh:
             return cached
 
         response = self._fetch(path)
         try:
-            data = response.json()
+            data: JSON = response.json()
         except ValueError as e:
             raise ApiError(f"GET {path}: answer is not valid JSON ({e})") from e
         if keep is None or keep(data):
             _write_atomic(target, response.text)
             return data
         # Rejected answer: an earlier good copy (refresh=True) is better than e.g. {"statements": []}.
-        return data if cached is _MISSING else cached
+        return data if cached is _Cache.MISSING else cached
 
     def get_html(self, path: str, refresh: bool = False) -> str:
         path = _normalize(path)
@@ -183,17 +185,19 @@ def _retry_after_s(response: httpx.Response) -> float | None:
         return None
 
 
-_MISSING: Any = object()
+class _Cache(Enum):
+    MISSING = auto()  # sentinel: JSON null is a valid cached value, so None cannot mean "no file"
 
 
-def _read_json_cache(target: Path) -> Any:
-    """Cached JSON, or _MISSING when the file is absent or unreadable (e.g. truncated by a power cut)."""
+def _read_json_cache(target: Path) -> JSON | Literal[_Cache.MISSING]:
+    """Cached JSON, or _Cache.MISSING if the file is missing or unreadable (e.g. cut short by a power cut)."""
     try:
-        return json.loads(target.read_text(encoding="utf-8"))
+        data: JSON = json.loads(target.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return _MISSING
+        return _Cache.MISSING
     except ValueError:  # JSONDecodeError and UnicodeDecodeError: fetch again and overwrite
-        return _MISSING
+        return _Cache.MISSING
+    return data
 
 
 def _read_cache(target: Path, refresh: bool) -> str | None:
