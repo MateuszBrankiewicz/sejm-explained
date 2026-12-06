@@ -1,10 +1,11 @@
 """Parser for the HTML of a single statement from a Sejm transcript.
 
 The contract (models and signature) is defined by the tests in tests/ingest/.
-Implementation: to be written (TDD).
 Output format and text normalization rules: tests/fixtures/statements/README.md.
 """
 
+import html as html_lib
+import re
 from datetime import date
 from typing import Literal
 
@@ -58,6 +59,195 @@ class Statement(BaseModel):
     segments: list[Segment]
 
 
+API_BASE = "https://api.sejm.gov.pl/sejm"
+
+_H1 = re.compile(r"<h1>(.*?)</h1>", re.S)
+_H1_TEXT = re.compile(
+    r"(\d+)\. kadencja,\s*(\d+)\. posiedzenie,\s*(\d+)\. dzień \((\d{2})-(\d{2})-(\d{4})\)"
+)
+_SPEAKER_H2 = re.compile(r'<h2 class="mowca">(.*?)</h2>', re.S)
+_AGENDA = re.compile(
+    r'<h2 class="punkt">\s*(\d+)\. punkt porządku dziennego:\s*</h2>\s*<p class="punkt-tytul">(.*?)</p>', re.S
+)
+_PRINTS = re.compile(r"\(druki? nr ([^)]*)\)")
+_PRINT_NUMBER = re.compile(r"\d+(?:-[A-Za-z0-9]+)?")
+_PARAGRAPH = re.compile(r"<p>(.*?)</p>", re.S)
+_TAG = re.compile(r"<[^>]+>")
+_WS = re.compile(r"\s+")
+_UNSPOKEN = "(tekst niewygłoszony)"
+
+# Words a speaker label starts with ("Poseł Jan Kowalski", "Sekretarz Stanu w Ministerstwie ...").
+_FUNCTIONS = (
+    r"(?:Marszałek|Wicemarszałek|Marszałkini|Wicemarszałkini|Poseł|Posłanka|Minister|Wiceminister|Sekretarz"
+    r"|Podsekretarz|Prezes|Wiceprezes|Przewodnicząc[ay]|Prezydent|Rzecznik|Prokurator|Zastępca|Szef|Członek"
+    r"|Pełnomocnik|Generalny|Główny)"
+)
+_SPEAKER_LABEL = re.compile(rf"{_FUNCTIONS}\b[^.!?:]*:")
+_SPEAKER_INTERJECTION = re.compile(rf"({_FUNCTIONS}\b[^:()]*):\s*(.*)", re.S)
+# Stenographer's notes in parentheses; anything else in parentheses is content and stays.
+_STENO_NOTES = (
+    "Dzwonek",
+    "Oklaski",
+    "Brawa",
+    "Wesołość",
+    "Poruszenie",
+    "Gwar",
+    "Śmiech",
+    "Okrzyki",
+    "Głos z sali",
+    "Głosy z sali",
+    "Wznowienie posiedzenia",
+    "Przerwa w posiedzeniu",
+    "Posłowie wstają",
+    "Minutą ciszy",
+)
+_PUNCTUATION = (",", ".", ";", ":", "!", "?", "…")
+
+
+def _clean(fragment: str) -> str:
+    """Strip tags, decode entities, collapse whitespace (including line breaks and NBSP)."""
+    return _WS.sub(" ", html_lib.unescape(_TAG.sub("", fragment))).strip()
+
+
+def _top_level_groups(text: str) -> list[tuple[int, int]]:
+    """(start, end) of balanced top-level parenthesized groups; unbalanced parentheses are ignored."""
+    groups: list[tuple[int, int]] = []
+    depth, start = 0, -1
+    for i, ch in enumerate(text):
+        if ch == "(":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+            if depth == 0:
+                groups.append((start, i + 1))
+    return groups
+
+
+def _classify(inner: str) -> tuple[str | None, str] | None:
+    """(speaker, text) if the parenthesized text is an interjection, None if it is content."""
+    m = _SPEAKER_INTERJECTION.fullmatch(inner)
+    if m:
+        return m[1].strip(), m[2].strip()
+    if inner.startswith(_STENO_NOTES):
+        return None, inner
+    return None
+
+
+def _join(left: str, right: str) -> str:
+    """Join text around a removed interjection: no space before punctuation, otherwise one space."""
+    left, right = left.rstrip(), right.lstrip()
+    if not left or not right or right.startswith(_PUNCTUATION):
+        return left + right
+    return f"{left} {right}"
+
+
+def _split_interjections(text: str) -> tuple[str, list[tuple[str | None, str]]]:
+    found: list[tuple[str | None, str]] = []
+    out, pos = "", 0
+    for start, end in _top_level_groups(text):
+        hit = _classify(text[start + 1 : end - 1].strip())
+        if hit is None:
+            continue
+        found.append(hit)
+        out = _join(out, text[pos:start]).rstrip()
+        pos = end
+        # Look ahead so "ludzie (Dzwonek), osoby" becomes "ludzie, osoby".
+        rest = text[pos:]
+        if rest.lstrip().startswith(_PUNCTUATION):
+            pos += len(rest) - len(rest.lstrip())
+    out = _join(out, text[pos:])
+    return _WS.sub(" ", out).strip(), found
+
+
+def _is_speaker_label(paragraph: str) -> bool:
+    return len(paragraph) <= 200 and _SPEAKER_LABEL.fullmatch(paragraph) is not None
+
+
+def _body(doc: str, start: int) -> str:
+    end = doc.find('<a class="przebieg"', start)
+    if end == -1:
+        end = doc.find("</blockquote>", start)
+    return doc[start:] if end == -1 else doc[start:end]
+
+
+def _segments(body: str, main_label: str) -> list[Segment]:
+    segments: list[Segment] = []
+    current = Segment(speaker_label=main_label, paragraphs=[], interjections=[])
+    for raw in _PARAGRAPH.findall(body):
+        paragraph = _clean(raw)
+        if not paragraph:
+            continue
+        if _is_speaker_label(paragraph):
+            if current.paragraphs or current.interjections:
+                segments.append(current)
+            current = Segment(speaker_label=paragraph[:-1].strip(), paragraphs=[], interjections=[])
+            continue
+        text, found = _split_interjections(paragraph)
+        # An interjection belongs to the paragraph it was in, or the one before it if it stood alone.
+        index = len(current.paragraphs) if text else max(len(current.paragraphs) - 1, 0)
+        current.interjections.extend(Interjection(speaker=sp, text=tx, paragraph=index) for sp, tx in found)
+        if text:
+            current.paragraphs.append(text)
+    segments.append(current)
+    return segments
+
+
+def _agenda_item(doc: str) -> AgendaItem | None:
+    m = _AGENDA.search(doc)
+    if not m:
+        return None
+    title = _clean(m[2])
+    prints = _PRINTS.search(title)
+    return AgendaItem(
+        number=int(m[1]),
+        title=title,
+        prints=_PRINT_NUMBER.findall(prints[1]) if prints else [],
+    )
+
+
 def parse_statement(html: str, *, term: int, sitting: int, day: date, num: int) -> Statement | DayOverview:
     """Parse the HTML of `/term{term}/proceedings/{sitting}/{day}/transcripts/{num}` into a model."""
-    raise NotImplementedError
+    doc = html.replace("\r\n", "\n").replace("\r", "\n")
+
+    h1 = _H1.search(doc)
+    if not h1:
+        raise StatementParseError("no <h1> heading")
+    m = _H1_TEXT.search(_clean(h1[1]))
+    if not m:
+        raise StatementParseError(f"unexpected <h1>: {_clean(h1[1])!r}")
+    h1_term, h1_sitting, sitting_day = int(m[1]), int(m[2]), int(m[3])
+    try:
+        h1_date = date(int(m[6]), int(m[5]), int(m[4]))
+    except ValueError as e:
+        raise StatementParseError(f"invalid date in <h1>: {m[0]!r}") from e
+    if (h1_term, h1_sitting, h1_date) != (term, sitting, day):
+        raise StatementParseError(
+            f"<h1> says term {h1_term}, sitting {h1_sitting}, {h1_date}; expected {term}, {sitting}, {day}"
+        )
+
+    meta = {
+        "term": term,
+        "sitting": sitting,
+        "sitting_day": sitting_day,
+        "date": day,
+        "num": num,
+        "source_url": f"{API_BASE}/term{term}/proceedings/{sitting}/{day.isoformat()}/transcripts/{num}",
+    }
+    speaker = _SPEAKER_H2.search(doc)
+    if not speaker:
+        # The num 0 page is the overview of the whole day, not a single statement.
+        return DayOverview(**meta)  # pyright: ignore[reportArgumentType]
+
+    label = _clean(speaker[1]).rstrip(":").strip()
+    unspoken = label.endswith(_UNSPOKEN)
+    label = label.removesuffix(_UNSPOKEN).strip()
+    return Statement(
+        **meta,  # pyright: ignore[reportArgumentType]
+        agenda_item=_agenda_item(doc),
+        speaker_label=label,
+        rapporteur=re.search(r"\bSprawozdawca\b", label) is not None,
+        unspoken=unspoken,
+        segments=_segments(_body(doc, speaker.end()), label),
+    )

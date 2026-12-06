@@ -8,13 +8,15 @@ from sejm.ingest.statements import DayOverview, Statement, parse_statement
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "statements"
 FILE_RE = re.compile(r"t(\d+)_p(\d+)_(\d{4}-\d{2}-\d{2})_(\d+)\.html")
+# Layout written by the ingest: data/raw/term10/proceedings/69/2026-11-18/transcripts/2.html
+RAW_PATH_RE = re.compile(r"term(\d+)/proceedings/(\d+)/(\d{4}-\d{2}-\d{2})/transcripts/(\d+)\.html$")
 
 STATEMENT_FILES = sorted(FIXTURES.glob("t*_p*_*_[0-9]*.html"))
 
 
 def parse_file(path: Path) -> Statement | DayOverview:
-    m = FILE_RE.fullmatch(path.name)
-    assert m, f"bad fixture file name: {path.name}"
+    m = FILE_RE.fullmatch(path.name) or RAW_PATH_RE.search(path.as_posix())
+    assert m, f"cannot read term/sitting/date/num from path: {path}"
     return parse_statement(
         path.read_text(encoding="utf-8"),
         term=int(m[1]),
