@@ -3,7 +3,7 @@
 Asystent odpowiadający po polsku na pytania o pracę Sejmu, zawsze z cytatem i linkiem do źródła.
 Dane: publiczne API Sejmu (`api.sejm.gov.pl`). Status: M1 (dane), szkielet projektu.
 
-Dokumenty: [PRD](../pomysly/sejm-po-ludzku-prd.md) · [Roadmapa](../pomysly/sejm-po-ludzku-roadmap.md) · [Wyniki spike'u API](spike-api/WYNIKI.md)
+Dokumenty: [PRD](docs/prd.md) · [Roadmapa](docs/roadmap.md) · [Wyniki spike'u API](spike-api/WYNIKI.md)
 · [Decyzje](docs/decyzje.md) · [Failure Analysis](FAILURE_ANALYSIS.md)
 
 ## Start
@@ -29,7 +29,8 @@ src/sejm/
   api/      FastAPI
 tests/fixtures/  zapisane odpowiedzi API do testów
 spike-api/       jednorazowy test API z 2026-12-05
-docs/            dziennik decyzji, raport o danych
+docs/            PRD, roadmapa, dziennik decyzji, raport o danych
+.claude/agents/  agenci Claude Code: analityk i reviewer
 ```
 
 ## Źródło danych
