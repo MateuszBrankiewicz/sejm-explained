@@ -55,7 +55,7 @@ Przykładowe pytania (zalążek złotego zbioru):
 - Przyrostowa aktualizacja (nowe posiedzenia), idempotentna, z zapisem surowych odpowiedzi (cache na dysku → powtarzalność).
 - Odświeżanie danych zmieniających się wstecz (etapy druków, odpowiedzi na interpelacje, zmiany klubów): ponowne pobranie list i porównanie z bazą, bo API nie podaje, co się zmieniło. Aktualizacja codziennie od pierwszego publicznego demo.
 - Klub posła zapisywany na dzień wypowiedzi i głosowania (historia członkostwa), a nie obecny klub.
-- Normalizacja: HTML stenogramów → tekst z metadanymi (mówca, klub, data, punkt porządku, link do źródła).
+- Normalizacja: HTML stenogramów → tekst z metadanymi (mówca, klub, data, punkt porządku, wygłoszona czy „tekst niewygłoszony”, link do źródła).
 - Dzielenie na fragmenty **zgodnie ze strukturą** (jedna wypowiedź = jednostka bazowa, długie dzielone z zakładką); rozmiar wybrany eksperymentem (F8).
 
 ### F2. Wyszukiwanie hybrydowe

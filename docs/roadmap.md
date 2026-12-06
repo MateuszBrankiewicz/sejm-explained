@@ -55,7 +55,7 @@ Razem ok. 5–6 miesięcy. Bez M6: ok. 4,5 miesiąca.
 Tydzień 1 — szkielet i format wypowiedzi
 - [ ] Repo: `uv init`, struktura `src/sejm/{ingest,db,search,api}`, `docker-compose.yml` z Postgresem + pgvector, `.env.example`, `Makefile`.
 - [ ] Rozebrać HTML jednej wypowiedzi: gdzie jest mówca, klub, funkcja (marszałek / poseł / minister), punkt porządku. Zapisać 3–5 przykładów jako pliki testowe.
-- [ ] Ułożyć **20 pierwszych pytań testowych** (po kilka z każdego typu z PRD §4) — jeszcze bez odpowiedzi, same pytania.
+- [x] Ułożyć **20 pierwszych pytań testowych** (po kilka z każdego typu z PRD §4) — jeszcze bez odpowiedzi, same pytania.
 
 Tydzień 2 — klient i pobieranie
 - [ ] Klient API: timeout 60 s, 3 ponowne próby z rosnącym odstępem, 1–2 zapytania/s, zapis surowych odpowiedzi na dysk (`data/raw/...`), ponowne uruchomienie nie pobiera drugi raz tego samego.
