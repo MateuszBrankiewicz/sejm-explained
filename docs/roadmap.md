@@ -53,8 +53,8 @@ Razem ok. 5–6 miesięcy. Bez M6: ok. 4,5 miesiąca.
 - klient API: timeout i błąd 5xx → ponowienie, a po wyczerpaniu prób czytelny błąd (serwer udawany w teście, bez prawdziwego API).
 
 Tydzień 1 — szkielet i format wypowiedzi
-- [ ] Repo: `uv init`, struktura `src/sejm/{ingest,db,search,api}`, `docker-compose.yml` z Postgresem + pgvector, `.env.example`, `Makefile`.
-- [ ] Rozebrać HTML jednej wypowiedzi: gdzie jest mówca, klub, funkcja (marszałek / poseł / minister), punkt porządku. Zapisać 3–5 przykładów jako pliki testowe.
+- [x] Repo: `uv init`, struktura `src/sejm/{ingest,db,search,api}`, `docker-compose.yml` z Postgresem + pgvector, `.env.example`, `Makefile`.
+- [x] Rozebrać HTML jednej wypowiedzi: gdzie jest mówca, klub, funkcja (marszałek / poseł / minister), punkt porządku. Zapisać 3–5 przykładów jako pliki testowe.
 - [x] Ułożyć **20 pierwszych pytań testowych** (po kilka z każdego typu z PRD §4) — jeszcze bez odpowiedzi, same pytania.
 
 Tydzień 2 — klient i pobieranie
@@ -216,7 +216,7 @@ Można pominąć, jeśli goni czas: demo działa bez niego. Ale to najciekawsza 
 
 ## Najbliższe kroki (ten weekend)
 
-1. Założyć repo projektu z Postgresem + pgvector w Docker Compose i pytestem.
-2. Rozebrać HTML jednej wypowiedzi, zapisać przykłady i napisać do nich pierwsze (czerwone) testy parsera.
-3. Pobrać jedno całe posiedzenie.
-4. Spisać 20 pierwszych pytań.
+1. ~~Założyć repo projektu z Postgresem + pgvector w Docker Compose i pytestem.~~ (zrobione)
+2. ~~Rozebrać HTML jednej wypowiedzi, zapisać przykłady i napisać do nich pierwsze (czerwone) testy parsera.~~ (zrobione)
+3. Pobrać jedno całe posiedzenie. ← teraz: testy klienta API (faza red)
+4. ~~Spisać 20 pierwszych pytań.~~ (zrobione, 26 w `eval/pytania.jsonl`)
