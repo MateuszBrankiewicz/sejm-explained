@@ -21,7 +21,8 @@ build-backend = "uv_build"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
-    "db: testy wymagające działającego Postgresa (make db-up)",
+    "db: tests that need a running Postgres (make db-up)",
+    "slow: tests over all downloaded data (data/raw)",
 ]
 
 [tool.ruff]
@@ -36,6 +37,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
 
 [dependency-groups]
 dev = [

@@ -1,0 +1,58 @@
+{
+  "kind": "statement",
+  "term": 10,
+  "sitting": 69,
+  "sitting_day": 2,
+  "date": "2026-11-18",
+  "num": 3,
+  "source_url": "https://api.sejm.gov.pl/sejm/term10/proceedings/69/2026-11-18/transcripts/3",
+  "agenda_item": {
+    "number": 14,
+    "title": "Pytania w sprawach bieżących.",
+    "prints": []
+  },
+  "speaker_label": "Podsekretarz Stanu w Ministerstwie Rodziny, Pracy i Polityki Społecznej Katarzyna Nowakowska",
+  "rapporteur": false,
+  "unspoken": false,
+  "segments": [
+    {
+      "speaker_label": "Podsekretarz Stanu w Ministerstwie Rodziny, Pracy i Polityki Społecznej Katarzyna Nowakowska",
+      "paragraphs": [
+        "Szanowny Panie Marszałku! Wysoka Izbo! Szanowna Pani Poseł! Ja rzeczywiście jestem gotowa, żeby odpowiedzieć na te wszystkie pytania, natomiast pytanie, które ostatecznie pani zadała, brzmi, jak rząd może mówić o trosce o osoby z niepełnosprawnościami. No to ja powiem, że może, dlatego że m.in. przyjęliśmy ustawy, które wspierają osoby z niepełnosprawnościami. Jest to chociażby ustawa o dodatku dopełniającym, ale również ustawa o asystencji osobistej, którą wczoraj, bardzo się z tego cieszę, podpisał pan prezydent. To są bardzo konkretne, wymierne efekty, które nie tylko wpłyną programowo i chwilowo na jakość życia osób z niepełnosprawnościami, lecz także są fundamentem i wielką zmianą systemową.",
+        "Więc to jest odpowiedź na to, jak rząd może mówić o trosce.",
+        "Właśnie dlatego może. Dlatego że te działania są systematyczne. Dodatek dopełniający już działa, a jeśli chodzi o ustawę o asystencji osobistej, właśnie po podpisie już formalnie przechodzimy do jej wdrażania. Co do wsparcia, o którym mówię, ustawy o asystencji osobistej, oczywiście ma pani poseł rację, osoby z niepełnosprawnościami jeszcze nie odczują w 2027 r., tylko w 2028 r.",
+        "I choć będzie to rzeczywiście fundamentalna zmiana w tym wsparciu, to rok 2027 jest już za moment i jest niezwykle ważny. My, projektując budżet Funduszu Solidarnościowego i PFRON-u, o którym też za chwilkę powiem, możemy działać i działamy w ramach limitów określonych przez ministra finansów. Ten limit Funduszu Solidarnościowego, o którym mówimy, jeżeli chodzi o asystencję osobistą i opiekę wytchnieniową, został ustanowiony na tym samym poziomie, co w roku 2026. Niestety ze względu na inne wydatki, które są obowiązkowe i konieczne, budżet na programy mógł być określony jedynie w takim zakresie, w jakim został. Przytoczę państwu również te kwoty, żeby to było wyartykułowane. Program asystencji osobistej realizowany przez jednostki samorządu terytorialnego w 2027 r. - 902 mln zł. Kwota dla realizatorów, organizacji pozarządowych to 320 mln zł. W 2026 r., dla porównania, było to 1131 mln zł dla jednostek samorządu terytorialnego i 320 mln zł dla organizacji pozarządowych. Jeżeli chodzi o opiekę wytchnieniową, w 2026 r. było to 85 mln zł dla organizacji pozarządowych i 210 mln zł dla jednostek samorządu terytorialnego. W 2027 r., program już został ogłoszony, będzie to 85 mln zł dla organizacji pozarządowych. I rzeczywiście my na każdym... A, i jeszcze dopowiem, że dzięki tym środkom w 2026 r. wsparcie w formie usługi asystenta osobistego uzyskało rekordowe 80 tys. osób, a z opieki wytchnieniowej w 2026 r. wsparcie w postaci wsparcia dziennego uzyskało 27 tys. osób. Ze wsparcia całodobowego skorzystało ok. 7 tys. osób.",
+        "I to jest ważne. Na każdym etapie planowania budżetu zabiegaliśmy o to, by te kwoty były na poziomie roku 2026. Jeśli chodzi o 440 mln zł, o które zostały zmniejszone fundusze na te programy, wnioskowaliśmy w pismach do ministra finansów. Na etapie rządowym ta zmiana się nie zadziała. Budżet jest aktualnie w Sejmie i być może tu jeszcze zajdą jakieś zmiany. Ja uzyskałam deklarację od ministra finansów, że jeżeli jakiekolwiek zmiany w budżecie, oszczędności czy niewykonania zostaną zauważone, to programy asystencji osobistej, opieki wytchnieniowej będą priorytetami, jeżeli chodzi o przesunięcie środków. I będziemy o to w Ministerstwie Finansów zabiegać i tego również pilnować.",
+        "Jeżeli chodzi o Państwowy Fundusz Rehabilitacji Osób Niepełnosprawnych, to jest również bardzo istotne, bo to się pojawia w komisjach sejmowych. Ja już to tłumaczyłam, ale istotne jest, by to również wybrzmiało. Limit wydatków, czyli możliwości wydatkowania pieniędzy z PFRON-u, pozostaje nawet na poziomie wyższym niż w 2026 r. Zmiana dotyczy rzeczywiście nieprzekazania przez Ministerstwo Finansów dotacji do PFRON-u.",
+        "To nie wpływa na wydatki PFRON-u, to wpływa po prostu na to, że będą musiały być te wydatki ponoszone ze stanu funduszu, a nie z dotacji. A więc limit wydatków i możliwości wydatków to inna kwestia niż to, jak środki będą wydatkowane. Bardzo dziękuję."
+      ],
+      "interjections": [
+        {
+          "speaker": "Poseł Lidia Czechak",
+          "text": "Ale ja mówię o 2027 r., pani minister.",
+          "paragraph": 0
+        },
+        {
+          "speaker": "Poseł Lidia Czechak",
+          "text": "No w 2027 r. nie może.",
+          "paragraph": 1
+        },
+        {
+          "speaker": "Poseł Wioletta Maria Kulpa",
+          "text": "No, dokładnie.",
+          "paragraph": 2
+        },
+        {
+          "speaker": "Poseł Lidia Czechak",
+          "text": "Pani minister, bo zmniejszono liczbę godzin i podzielono na...",
+          "paragraph": 3
+        },
+        {
+          "speaker": "Poseł Lidia Czechak",
+          "text": "Dotacje, tak.",
+          "paragraph": 5
+        }
+      ]
+    }
+  ]
+}

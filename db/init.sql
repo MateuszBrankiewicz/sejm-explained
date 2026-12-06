@@ -1,2 +1,2 @@
--- Uruchamiane raz przy tworzeniu kontenera. Schemat tabel powstaje w migracjach (M1, tydzień 3).
+-- Runs once when the container is created. Tables are created by migrations.
 CREATE EXTENSION IF NOT EXISTS vector;

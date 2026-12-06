@@ -1,0 +1,253 @@
+"""Group 2: small synthetic examples for cases not covered by the downloaded statements."""
+
+from datetime import date
+
+import pytest
+
+from sejm.ingest.statements import StatementParseError, parse_statement
+
+from .helpers import page, parse_page
+
+P = "<p>    {}</p>"
+
+
+def paras(*texts: str) -> str:
+    return "\n".join(P.format(t) for t in texts)
+
+
+# --- agenda item and prints (druki) ---
+
+
+@pytest.mark.parametrize(
+    ("title", "prints"),
+    [
+        ("Sprawozdanie Komisji o projekcie ustawy o czymś (druk nr 123).", ["123"]),
+        ("Sprawozdanie Komisji o projekcie ustawy o czymś (druki nr 3138 i 3329).", ["3138", "3329"]),
+        ("Sprawozdanie Komisji o projektach ustaw (druki nr 1, 2 i 3).", ["1", "2", "3"]),
+        ("Sprawozdanie Komisji o projekcie ustawy (druki nr 3138 i 3138-A).", ["3138", "3138-A"]),
+        ("Sprawozdanie Komisji o projekcie ustawy (druk nr 123<sup>1</sup>).", ["123¹"]),
+        ("Pytania w sprawach bieżących.", []),
+    ],
+)
+def test_prints_from_agenda_title(title: str, prints: list[str]) -> None:
+    s = parse_page(page(paras("Dziękuję."), agenda_title=title))
+    assert s.agenda_item is not None
+    assert s.agenda_item.title == title.replace("<sup>1</sup>", "¹")
+    assert s.agenda_item.prints == prints
+
+
+def test_multiline_agenda_title_is_joined() -> None:
+    s = parse_page(page(paras("Dziękuję."), agenda_title="Sprawozdanie Komisji\r\no projekcie ustawy."))
+    assert s.agenda_item is not None
+    assert s.agenda_item.title == "Sprawozdanie Komisji o projekcie ustawy."
+
+
+def test_no_agenda_item() -> None:
+    s = parse_page(page(paras("Dziękuję."), agenda_heading=None))
+    assert s.agenda_item is None
+
+
+# --- parentheses: interjections vs. content ---
+
+
+def test_parenthesis_that_is_content_stays() -> None:
+    s = parse_page(page(paras("Chodzi o ustawę (Dz. U. z 2024 r. poz. 1) i jej zmiany.")))
+    assert s.segments[0].paragraphs == ["Chodzi o ustawę (Dz. U. z 2024 r. poz. 1) i jej zmiany."]
+    assert s.segments[0].interjections == []
+
+
+def test_voice_from_the_floor_has_no_speaker_but_keeps_text() -> None:
+    s = parse_page(page(paras("To jest dobra ustawa. (Głos z sali: Nieprawda!) Dziękuję.")))
+    seg = s.segments[0]
+    assert seg.paragraphs == ["To jest dobra ustawa. Dziękuję."]
+    assert [(i.speaker, i.text) for i in seg.interjections] == [(None, "Głos z sali: Nieprawda!")]
+
+
+@pytest.mark.parametrize(
+    "note", ["Wypowiedź poza mikrofonem", "Wypowiedź poza mikrofonem, dzwonek", "Gwar na sali, dzwonek"]
+)
+def test_other_stenographer_notes_are_interjections(note: str) -> None:
+    s = parse_page(page(paras(f"Zdanie. ({note}) Dalej.")))
+    assert s.segments[0].paragraphs == ["Zdanie. Dalej."]
+    assert [(i.speaker, i.text) for i in s.segments[0].interjections] == [(None, note)]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Gwarancje dla rodzin, druk nr 12",
+        "Brawurowo przeprowadzona akcja",
+        "Oklaskiwany projekt",
+        "Dzwonkowa sprawa",
+    ],
+)
+def test_content_starting_like_a_stenographer_note_stays(content: str) -> None:
+    s = parse_page(page(paras(f"Mamy ustawę ({content}) w Sejmie.")))
+    assert s.segments[0].paragraphs == [f"Mamy ustawę ({content}) w Sejmie."]
+    assert s.segments[0].interjections == []
+
+
+def test_footnote_with_bracket_inside_interjection() -> None:
+    s = parse_page(page(paras("(Poseł Jan Kowalski: Art. 5<sup>a)</sup> jest zły.) Dalej.")))
+    seg = s.segments[0]
+    assert seg.paragraphs == ["Dalej."]
+    assert [(i.speaker, i.text) for i in seg.interjections] == [
+        ("Poseł Jan Kowalski", "Art. 5^{a⁾} jest zły.")
+    ]
+
+
+def test_female_mp_interjection() -> None:
+    s = parse_page(page(paras("Pierwsze zdanie.", "(Posłanka Anna Nowak: Tak.)", "Drugie zdanie.")))
+    seg = s.segments[0]
+    assert seg.paragraphs == ["Pierwsze zdanie.", "Drugie zdanie."]
+    assert [(i.speaker, i.text, i.paragraph) for i in seg.interjections] == [
+        ("Posłanka Anna Nowak", "Tak.", 0)
+    ]
+
+
+def test_inline_interjection_position_is_its_paragraph() -> None:
+    s = parse_page(page(paras("Pierwszy akapit.", "Drugi (Oklaski) akapit.")))
+    assert [(i.text, i.paragraph) for i in s.segments[0].interjections] == [("Oklaski", 1)]
+    assert s.segments[0].paragraphs[1] == "Drugi akapit."
+
+
+def test_nested_parenthesis_inside_interjection() -> None:
+    s = parse_page(page(paras("Zdanie. (Poseł Jan Nowak: To (jak zwykle) nieprawda.) Dalej.")))
+    seg = s.segments[0]
+    assert seg.paragraphs == ["Zdanie. Dalej."]
+    assert [(i.speaker, i.text) for i in seg.interjections] == [
+        ("Poseł Jan Nowak", "To (jak zwykle) nieprawda.")
+    ]
+
+
+def test_interjection_spanning_lines() -> None:
+    s = parse_page(
+        page(paras("Zdanie.", "(Poseł Jan Nowak: Pani minister, bo zmniejszono \r\nliczbę godzin...)"))
+    )
+    assert s.segments[0].interjections[0].text == "Pani minister, bo zmniejszono liczbę godzin..."
+
+
+# --- text normalization ---
+
+
+def test_html_entities_are_decoded() -> None:
+    s = parse_page(page(paras("Wystawa &quot;Barwy&quot;&nbsp;i &#8222;cytat&#8221; &amp; reszta.")))
+    assert s.segments[0].paragraphs == ['Wystawa "Barwy" i „cytat” & reszta.']
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("Ośrodek miał 2 m<SUP>2</SUP>. Dzisiaj nie.", "Ośrodek miał 2 m². Dzisiaj nie."),
+        ("Emisje CO<sub>2</sub> spadły.", "Emisje CO₂ spadły."),
+        ("Gęstość w kg/m<sup>-3</sup>.", "Gęstość w kg/m⁻³."),
+        ('Pole 2 m<sup class="x">2</sup>.', "Pole 2 m²."),
+        ("Jon Ca<sup>2+</sup> i H<sub>2</sub>O.", "Jon Ca²⁺ i H₂O."),
+        ("Przypis do ustawy<sup>a)</sup> jest tu.", "Przypis do ustawy^{a⁾} jest tu."),
+        ("Zob.<sup>pkt 1  lit. a</sup> dalej.", "Zob.^{pkt 1 lit. a} dalej."),
+        ("Uwaga<sup>uwaga {x}</sup> koniec.", "Uwaga^{uwaga ⁽x⁾} koniec."),
+        ("Wzór x<sup>2</sup><sup>3</sup>.", "Wzór x²³."),
+        ("Pusty<sup> </sup> indeks i <sub></sub> też.", "Pusty indeks i też."),
+        ("Zwykły <b>pogrubiony</b> tekst.", "Zwykły pogrubiony tekst."),
+    ],
+)
+def test_inline_tags(source: str, expected: str) -> None:
+    s = parse_page(page(paras(source)))
+    assert s.segments[0].paragraphs == [expected]
+
+
+def test_whitespace_is_normalized() -> None:
+    s = parse_page(page(paras("Dużo   spacji\r\n   i łamanie  linii .")))
+    assert s.segments[0].paragraphs == ["Dużo spacji i łamanie linii ."]
+
+
+def test_empty_paragraph_is_dropped() -> None:
+    s = parse_page(page(paras("Pierwszy.", "   ", "Drugi.")))
+    assert s.segments[0].paragraphs == ["Pierwszy.", "Drugi."]
+
+
+# --- segments (who is speaking) ---
+
+
+def test_marshal_then_other_mp_creates_segments() -> None:
+    html = page(
+        paras(
+            "Moja wypowiedź.",
+            "Marszałek Szymon Hołownia:",
+            "Proszę pana posła Nowaka.",
+            "Poseł Jan Nowak:",
+            "Krótko.",
+        )
+    )
+    s = parse_page(html)
+    assert [(seg.speaker_label, seg.paragraphs) for seg in s.segments] == [
+        ("Poseł Jan Kowalski", ["Moja wypowiedź."]),
+        ("Marszałek Szymon Hołownia", ["Proszę pana posła Nowaka."]),
+        ("Poseł Jan Nowak", ["Krótko."]),
+    ]
+
+
+def test_paragraph_ending_with_colon_is_not_a_speaker_label() -> None:
+    html = page(
+        paras("Informuję, że dziś odbędą się posiedzenia Komisji:", "- Finansów Publicznych - godz. 12,")
+    )
+    s = parse_page(html)
+    assert len(s.segments) == 1
+    assert s.segments[0].paragraphs[0] == "Informuję, że dziś odbędą się posiedzenia Komisji:"
+
+
+def test_short_sentence_with_colon_is_not_a_speaker_label() -> None:
+    s = parse_page(page(paras("Panie Marszałku! Mam pytanie:", "Kiedy?")))
+    assert len(s.segments) == 1
+
+
+def test_unspoken_rapporteur_label() -> None:
+    s = parse_page(page(paras("Tekst."), speaker="Poseł Sprawozdawca Jan Kowalski (tekst niewygłoszony)"))
+    assert (s.speaker_label, s.rapporteur, s.unspoken) == ("Poseł Sprawozdawca Jan Kowalski", True, True)
+    assert s.segments[0].speaker_label == "Poseł Sprawozdawca Jan Kowalski"
+
+
+# --- metadata and errors ---
+
+
+def test_metadata_and_source_url() -> None:
+    s = parse_page(page(paras("Tekst.")), num=42)
+    assert (s.term, s.sitting, s.sitting_day, s.date, s.num) == (10, 69, 2, date(2026, 11, 18), 42)
+    assert s.source_url == "https://api.sejm.gov.pl/sejm/term10/proceedings/69/2026-11-18/transcripts/42"
+
+
+def test_lf_line_endings_work_too() -> None:
+    s = parse_page(page(paras("Tekst\r\nw dwóch liniach.")).replace("\r\n", "\n"))
+    assert s.segments[0].paragraphs == ["Tekst w dwóch liniach."]
+
+
+def test_missing_przebieg_link_still_parses() -> None:
+    s = parse_page(page(paras("Tekst."), overview_link=False))
+    assert s.segments[0].paragraphs == ["Tekst."]
+
+
+def test_missing_h1_is_an_error() -> None:
+    with pytest.raises(StatementParseError):
+        parse_page(page(paras("Tekst."), h1=""))
+
+
+def test_malformed_date_in_h1_is_an_error() -> None:
+    with pytest.raises(StatementParseError):
+        parse_page(page(paras("Tekst."), h1="10. kadencja,  69. posiedzenie, 2. dzień (2026/11/18)"))
+
+
+def test_date_in_h1_different_from_requested_day_is_an_error() -> None:
+    html = page(paras("Tekst."), h1="10. kadencja,  69. posiedzenie, 2. dzień (19-11-2026)")
+    with pytest.raises(StatementParseError):
+        parse_statement(html, term=10, sitting=69, day=date(2026, 11, 18), num=2)
+
+
+def test_sitting_in_h1_different_from_requested_is_an_error() -> None:
+    html = page(paras("Tekst."), h1="10. kadencja,  70. posiedzenie, 2. dzień (18-11-2026)")
+    with pytest.raises(StatementParseError):
+        parse_statement(html, term=10, sitting=69, day=date(2026, 11, 18), num=2)
+
+
+def test_not_html_at_all_is_an_error() -> None:
+    with pytest.raises(StatementParseError):
+        parse_page('{"error": "not found"}')
