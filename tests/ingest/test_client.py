@@ -426,8 +426,12 @@ def test_context_manager_closes_the_connection(tmp_path: Path) -> None:
 
 
 def test_from_settings_uses_rate_and_timeout(tmp_path: Path) -> None:
-    s = Settings(  # pyright: ignore[reportCallIssue]
-        _env_file=None, api_base=BASE, raw_dir=tmp_path, requests_per_second=2.0, request_timeout_s=30.0
+    s = Settings(
+        _env_file=None,  # pyright: ignore[reportCallIssue]
+        api_base=BASE,
+        raw_dir=tmp_path,
+        requests_per_second=2.0,
+        request_timeout_s=30.0,
     )
     client = SejmClient.from_settings(s)
 
