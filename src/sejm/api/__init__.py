@@ -1,1 +1,1 @@
-"""FastAPI: endpoint /ask i prosta strona."""
+"""FastAPI: the /ask endpoint and a simple page."""

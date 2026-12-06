@@ -1,1 +1,1 @@
-"""Pobieranie danych z API Sejmu, cache surowych odpowiedzi, normalizacja."""
+"""Fetching data from the Sejm API, raw response cache, normalization."""

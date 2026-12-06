@@ -1,4 +1,4 @@
-"""Konfiguracja z zmiennych środowiskowych / pliku .env."""
+"""Settings from environment variables / the .env file."""
 
 from pathlib import Path
 

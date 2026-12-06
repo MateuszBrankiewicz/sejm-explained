@@ -1,0 +1,35 @@
+{
+  "kind": "statement",
+  "term": 10,
+  "sitting": 69,
+  "sitting_day": 2,
+  "date": "2026-11-18",
+  "num": 103,
+  "source_url": "https://api.sejm.gov.pl/sejm/term10/proceedings/69/2026-11-18/transcripts/103",
+  "agenda_item": {
+    "number": 16,
+    "title": "Sprawozdanie Komisji Finansów Publicznych oraz Komisji Gospodarki Morskiej i Żeglugi Śródlądowej o rządowym projekcie ustawy o zmianie ustawy o podatku dochodowym od osób prawnych oraz ustawy o portach i przystaniach morskich (druki nr 3138 i 3329).",
+    "prints": [
+      "3138",
+      "3329"
+    ]
+  },
+  "speaker_label": "Poseł Marcin Józefaciuk",
+  "rapporteur": false,
+  "unspoken": true,
+  "segments": [
+    {
+      "speaker_label": "Poseł Marcin Józefaciuk",
+      "paragraphs": [
+        "Stanowisko",
+        "Panie Marszałku! Wysoka Izbo! W małym porcie przetarg na przebudowę nabrzeża opóźnia się o kilka tygodni. Wydatek zaplanowany na grudzień wypada w styczniu. Według projektu to może zmienić rozliczenie CIT za oba lata. Dla portu, który latami odkłada na większą inwestycję, ma to znaczenie już przy układaniu budżetu.",
+        "Jako poseł niezrzeszony popieram utrzymanie zwolnienia z CIT. Według rządu w ciągu 10 lat ulga pozwoliła największym zarządom portów zachować prawie 593 mln zł. Te środki pomagają finansować nabrzeża, pogłębianie torów wodnych i dojazdy do portów. Dostosowanie przepisów do unijnych zasad pomocy publicznej ogranicza ryzyko zwrotu środków.",
+        "W pierwszym czytaniu pytałem o małe porty. W ocenie skutków rząd opiera się na historycznych danych największych zarządów. Panie ministrze, proszę pokazać, ile warte będzie zwolnienie np. w Ustce albo w Darłowie, także w roku, w którym duży wydatek się przesunie.",
+        "Biuro Legislacyjne wskazało, że projekt nie określa jasno, jak obliczyć dochód zwolniony z CIT. Rząd zapowiedział doprecyzowanie w drugim czytaniu. Właśnie je prowadzimy. Proszę o treść poprawki.",
+        "Urząd morski sprawdzi rozliczenie po zakończeniu roku, a błąd może oznaczać zwrot pomocy z odsetkami. Port musi z góry wiedzieć, kiedy kolejny etap przebudowy będzie odrębną inwestycją i w jakim zakresie decyzja dyrektora urzędu morskiego wiąże urząd skarbowy.",
+        "Projekt obejmuje również bezpłatną, ogólnodostępną infrastrukturę poza portem. Jeżeli port przebuduje chodnik do promu, a na gminnym odcinku zostaną schody, osoba na wózku nadal do promu nie dotrze. Przy takich inwestycjach port i gmina powinny uzgadniać dostępność całej trasy. Przed głosowaniem oczekuję konkretnych rozstrzygnięć. Dziękuję."
+      ],
+      "interjections": []
+    }
+  ]
+}

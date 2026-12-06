@@ -1,0 +1,69 @@
+{
+  "kind": "statement",
+  "term": 10,
+  "sitting": 69,
+  "sitting_day": 2,
+  "date": "2026-11-18",
+  "num": 1,
+  "source_url": "https://api.sejm.gov.pl/sejm/term10/proceedings/69/2026-11-18/transcripts/1",
+  "agenda_item": null,
+  "speaker_label": "Sekretarz Poseł Bartłomiej Dorywalski",
+  "rapporteur": false,
+  "unspoken": false,
+  "segments": [
+    {
+      "speaker_label": "Sekretarz Poseł Bartłomiej Dorywalski",
+      "paragraphs": [
+        "Panie Marszałku! Wysoka Izbo! Informuję, że dziś odbędą się posiedzenia Komisji:",
+        "- Administracji i Spraw Wewnętrznych - godz. 9,",
+        "- do Spraw Deregulacji wspólnie z Komisją Cyfryzacji, Innowacyjności i Nowoczesnych Technologii - godz. 9,",
+        "- Infrastruktury - godz. 9,",
+        "- Nadzwyczajnej do spraw zmian w kodyfikacjach - godz. 9,",
+        "- Ochrony Środowiska, Zasobów Naturalnych i Leśnictwa - godz. 9,",
+        "- Gospodarki Morskiej i Żeglugi Śródlądowej - godz. 10,",
+        "- Ustawodawcza - godz. 10,",
+        "- Finansów Publicznych wspólnie z Komisją Infrastruktury - godz. 10.30,",
+        "- Sprawiedliwości i Praw Człowieka - godz. 10.30,",
+        "- do Spraw Energii, Klimatu i Aktywów Państwowych - godz. 11,",
+        "- do Spraw Unii Europejskiej - godz. 11,",
+        "- Finansów Publicznych - godz. 11,",
+        "- Kultury, Dziedzictwa Narodowego i Środków Przekazu - godz. 11,",
+        "- Edukacji i Nauki - godz. 12,",
+        "- Finansów Publicznych - godz. 12,",
+        "- Regulaminowej, Spraw Poselskich i Immunitetowych - godz. 12,",
+        "- Samorządu Terytorialnego i Polityki Regionalnej - godz. 12,",
+        "- Obrony Narodowej wspólnie z Komisją do Spraw Unii Europejskiej - godz. 12.45,",
+        "- do Spraw Dzieci i Młodzieży - godz. 13,",
+        "- do Spraw Petycji - godz. 13,",
+        "- Cyfryzacji, Innowacyjności i Nowoczesnych Technologii - godz. 14,",
+        "- Infrastruktury - godz. 14,",
+        "- Ochrony Środowiska, Zasobów Naturalnych i Leśnictwa wspólnie z Komisją Rolnictwa i Rozwoju Wsi - godz. 14,",
+        "- Zdrowia - godz. 14.15,",
+        "- do Spraw Petycji - godz. 14.30,",
+        "- Gospodarki i Rozwoju - godz. 15,",
+        "- do Spraw Deregulacji wspólnie z Komisją Sprawiedliwości i Praw Człowieka - godz. 15.30,",
+        "- do Spraw Deregulacji - godz. 16,",
+        "- Finansów Publicznych wspólnie z Komisją Gospodarki Morskiej i Żeglugi Śródlądowej - godz. 16,",
+        "- Kultury Fizycznej, Sportu i Turystyki - godz. 16,",
+        "- Obrony Narodowej - godz. 16,",
+        "- Polityki Senioralnej - godz. 16,",
+        "- Regulaminowej, Spraw Poselskich i Immunitetowych - godz. 16,",
+        "- Zdrowia - godz. 16,",
+        "- Finansów Publicznych - godz. 17,",
+        "- Kultury, Dziedzictwa Narodowego i Środków Przekazu - godz. 17,",
+        "- Zdrowia - godz. 17,",
+        "- Infrastruktury wspólnie z Komisją Samorządu Terytorialnego i Polityki Regionalnej - godz. 18,",
+        "- Administracji i Spraw Wewnętrznych - godz. 19,",
+        "- Edukacji i Nauki wspólnie z Komisją Finansów Publicznych - godz. 19.",
+        "I jeszcze, szanowni państwo, odczytam komunikat. Pani przewodnicząca Komisji Polityki Senioralnej poseł Joanna Borowiak zaprasza na wernisaż wystawy ˝Barwy dojrzałości˝ dzisiaj o godz. 14 w Nowym Domu Poselskim, przy sali im. Jacka Kuronia. Dziękuję."
+      ],
+      "interjections": [
+        {
+          "speaker": null,
+          "text": "Oklaski",
+          "paragraph": 41
+        }
+      ]
+    }
+  ]
+}

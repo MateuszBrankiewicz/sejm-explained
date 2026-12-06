@@ -1,0 +1,111 @@
+{
+  "kind": "statement",
+  "term": 10,
+  "sitting": 69,
+  "sitting_day": 2,
+  "date": "2026-11-18",
+  "num": 235,
+  "source_url": "https://api.sejm.gov.pl/sejm/term10/proceedings/69/2026-11-18/transcripts/235",
+  "agenda_item": {
+    "number": 20,
+    "title": "Sprawozdanie Komisji do Spraw Energii, Klimatu i Aktywów Państwowych o rządowym projekcie ustawy o zmianie ustawy o przygotowaniu i realizacji inwestycji w zakresie obiektów energetyki jądrowej oraz inwestycji towarzyszących oraz niektórych innych ustaw (druki nr 3355 i 3357).",
+    "prints": [
+      "3355",
+      "3357"
+    ]
+  },
+  "speaker_label": "Sekretarz Stanu w Ministerstwie Energii Wojciech Wrochna",
+  "rapporteur": false,
+  "unspoken": false,
+  "segments": [
+    {
+      "speaker_label": "Sekretarz Stanu w Ministerstwie Energii Wojciech Wrochna",
+      "paragraphs": [
+        "Szanowny Panie Marszałku! Szanowni Państwo! Na początek potwierdzę tylko, że tak, procedujemy dzisiaj nad ważną ustawą, ważną dla harmonogramów i budowy pierwszej polskiej elektrowni jądrowej, a ta pilność wynika m.in. z tego, że negocjujemy w tej chwili umowę EPC, tę główną umowę wykonawczą.",
+        "Jednym z głównych celów negocjacyjnych, jaki postawili sobie polscy negocjatorzy, było poddanie umowy prawu polskiemu. Poddanie umowy prawu polskiemu, co będzie naprawdę potężnym osiągnięciem, spowoduje, że wszystkie umowy wykonawcze, podwykonawcze na poszczególnych niższych szczeblach będą mogły być automatycznie i dużo łatwiej zawierane pod prawem polskim, a to jest jeden z głównych elementów, żeby nie tylko ci duzi polscy wykonawcy, lecz również przede wszystkim ci mali i średni, na których też nam zależy, byli w stanie zawrzeć umowy i brać udział w tym wielkim projekcie, bo o ile duża firma jest w stanie pracować na prawie angielskim czy na prawie stanu Pensylwania, o tyle mały czy nawet średni polski wykonawca nie jest w stanie tego zrobić. To są po prostu zbyt duże koszty. To bardzo istotne.",
+        "Żeby natomiast poddać umowę prawu polskiemu, musieliśmy dokonać dwóch istotnych zmian, w odniesieniu do których były pytania i do których chciałbym się odnieść. Pierwszy element to jest kwestia odstąpienia od umowy. Polski Kodeks cywilny przewiduje ustawowe prawo odstąpienia, natomiast są pewne wątpliwości interpretacyjne co do tego, czy można wyłącznie uregulować odstąpienie w umowie, a taki jest nasz cel, dlatego że efektem skorzystania z prawa odstąpienia jest zobowiązanie stron do zwrotu świadczenia, a w przypadku energetyki jądrowej w połowie budowy elektrowni byłoby to w oczywisty sposób niemożliwe, powodowałoby to komplikacje.",
+        "Ale drugi, dużo ważniejszy element to jest właśnie ten dotyczący solidarnej odpowiedzialności. Mamy przepisy Prawa zamówień publicznych, które regulują solidarną odpowiedzialność wykonawcy, inwestora za realizację inwestycji, ale ze względu na to, że ta umowa nie podlega Prawu zamówień publicznych, zastosowanie znalazłyby ewentualnie przepisy Kodeksu cywilnego, które znowu mówią o tym, że solidarnie odpowiedzialny za wykonawców, a także pozostałych wykonawców i podwykonawców jest właśnie wykonawca oraz inwestor.",
+        "Chcemy to uregulować w sposób jednoznaczny w umowie. Chcemy, żeby to nie wykonawca, amerykańska spółka ponosiła odpowiedzialność za zapłatę na czas wykonawcom i podwykonawcom. Chcemy, żeby tym ostatecznym gwarantem płatności dla polskiego wykonawcy były Polskie Elektrownie Jądrowe i ewentualnie to Polskie Elektrownie Jądrowe regresowo kierowały roszczenie do wykonawcy o zwrot tych środków. Ma to zagwarantować dużo większą pewność właśnie polskim podwykonawcom.",
+        "Chciałbym przez chwilę odnieść się do rzeczy o charakterze takim bardziej medialnym. Padła tutaj informacja o tym, że jednemu z negocjatorów czy też głównemu negocjatorowi zostały przedstawione zarzuty w postępowaniu karnym. Nie dotyczy to umowy, którą w tej chwili negocjujemy. Nie dotyczy to projektu, o którym rozmawiamy. Jest to historia sprzed wielu lat, dotycząca ewentualnej niegospodarności przy budowie elektrowni w Ostrołęce. Nie ma to wpływu na negocjacje. Chciałbym podkreślić, że osoby, o których mówiono, nie są i nie były nigdy głównymi negocjatorami.",
+        "Kolejna istotna kwestia, do której chciałbym się odnieść, która też tutaj wzbudza wiele emocji, to jest kwestia przejścia częściowo na stosowanie dokumentów angielskich w postępowaniu. Otóż, szanowni państwo, zasadą prowadzenia postępowania przed polskim organem administracji jest zasada prowadzenia tego postępowania w języku polskim i to zostawiamy. Chciałbym zwrócić też uwagę na to, że wniosek o wydanie zezwolenia na budowę obiektu energetyki jądrowej, elektrowni jądrowej, został już do PAA złożony i ten wniosek został złożony w całości w języku polskim. To, co wprowadzamy w tej chwili, to za zgodą prezesa albo w oparciu o wydaną wcześniejszą opinię ogólną co do zakresu, w jakim te dokumenty mogą być złożone w języku angielskim, za zgodą prowadzącego postępowanie pozwalamy na złożenie niektórych dokumentów w języku angielskim. Mówimy tutaj przede wszystkim, tak jak ktoś z państwa wspomniał, o dokumentach, które mają charakter techniczny. To są tysiące stron analiz technicznych związanych z probabilistycznymi sytuacjami wystąpienia awarii jądrowej. Język angielski jest językiem roboczym w światowej energetyce jądrowej.",
+        "Przejdę też płynnie do pytania: W jaki sposób to skróci harmonogramy? Gdybyśmy wszystkie dokumenty, które będą potencjalnie wymagane przy budowie pierwszej polskiej elektrowni jądrowej, musieli tłumaczyć, nawet jeżeli one są niewymagane, bo niektóre analizy źródłowe są po prostu dostarczane tylko jako dowód tego, że zostały przeprowadzone, to same tłumaczenia byłyby w stanie zająć długie miesiące. W konsekwencji w przypadku tych dokumentów, które nie będą niezbędne do prowadzenia postępowania w języku polskim, dopuszczamy wyjątkowo... I tu chcę być bardzo precyzyjnie i dobrze zrozumiany. Zasadą jest prowadzenie postępowania w języku polskim. Wyjątkiem może być dopuszczenie, za zgodą prowadzącego postępowanie prezesa agencji, niektórych dokumentów w języku angielskim. W sytuacji, w której ten dokument znalazłby się czy to w postępowaniu dowodowym, czy to w późniejszym postępowaniu odwoławczym, dokument taki musi zostać przetłumaczony na język polski. Ponadto na każdy wniosek organu musi być na język polski przetłumaczony.",
+        "Kolejny bardzo istotny i podnoszony przez wielu z państwa temat to jest temat finansowania. Ustawa wskazuje limity wydatków na budowę pierwszej polskiej elektrowni jądrowej w postaci podnoszenia kapitału zakładowego. My w tej chwili zmieniamy limit na rok 2026, bo tak naprawdę jesteśmy na końcu roku i wiemy, ile pieniędzy w tym roku zostało wydane. Z czego to wynika? Chociażby z tego, że mamy oszczędności w projekcie. To oszczędności w projekcie wynikające z tego, że płacimy za usługi, płacimy za roboty mniej niż przewidywał wstępny szacunek. Bo szanowni państwo, ten szacunek był robiony mniej więcej w latach 2022-2023, kiedy projektowanie było jeszcze w zasadzie niezaawansowane i kiedy dopiero przygotowywaliśmy projekcje finansowe, tzn. poprzedni rząd to przygotowywał, i po prostu okazały się te płatności zbyt daleko idące, w sensie ich zaplanowania. Dużo mniej wydajemy, a wynika to m.in. z tego, że kontrola wydatków jest dosyć skrupulatna.",
+        "Tutaj chciałbym się odnieść do pytań, które są powiązane, jak rozumiem, z jakimiś informacjami medialnymi na temat tego, że spółka Polskie Elektrownie Jądrowe wydaje pieniądze w sposób nietransparentny czy niejasny. Wszystkie płatności, wszystkie faktury, które mogą być zapłacone wykonawcy, wynikają z umowy i powinny być weryfikowane. Jeżeli doszło do jakiegoś błędu, to oczywiście konsekwencje zostaną wyciągnięte. Ja nie mam na dzisiaj żadnych informacji, które by potwierdzały prawdziwość tych doniesień medialnych.",
+        "Wrócę do kwestii finansowania. Ustawa w praktycznym aspekcie zwiększa finansowanie elektrowni jądrowej w roku 2028, bo w przypadku, gdyby pieniądze nie musiały być wydawane, nie ma automatyzmu w przekazywaniu ich do spółki. To jest zawsze na podstawie wniosku związanego z niezbędnością środków po stronie spółki, a kwota wskazana w ustawie jest górnym limitem. Nie potrzebujemy wykorzystać tego górnego limitu, w konsekwencji przesuwamy środki na przyszłe lata, żeby w sytuacji, w której okaże się, że te środki są potrzebne, były dostępne w większej wysokości.",
+        "Chciałbym też od razu zdementować informacje. Rozmawiamy w tej chwili z wykonawcą o finalnych CAPEX-ach inwestycji, które muszą być zaktualizowane w stosunku do tych, które były składane kilka lat temu. Trzeba je zaktualizować o inflację, o zmianę cen produktów, ale kwota, która tutaj padła z mównicy: 30 mld dolarów jest zupełnie, że tak powiem, nieprawdziwa. Ona nawet minimalnie nie jest zbliżona do rzeczywistości i tych CAPEX-ów, o których mówimy.",
+        "To się trochę wiąże z kwestią harmonogramów. Harmonogramy, które były przygotowane przez spółkę w roku 2023, ale nie zostały zaktualizowane w PPEJ, pozostają w mocy. Jesteśmy cały czas w tych samych terminach, jeżeli chodzi o budowę i realizację inwestycji, w stosunku do momentu, kiedy obecny rząd przejmował władzę. Zostało to oczywiście zaktualizowane w polskim programie energetyki jądrowej, pozostało tylko i wyłącznie dostosowanie do harmonogramu spółki, czyli harmonogramu projektowego.",
+        "Jeżeli chodzi o kwestie udziału i postępowania przed prezesem Państwowej Agencji Atomistyki, to wprowadzamy takie rozwiązanie, w którym jedynym uczestnikiem postępowania jest wnioskodawca, inwestor. Jednocześnie ograniczamy udział organizacji społecznych na prawach strony, ale ma to bardzo istotne uzasadnienie. Mianowicie mamy do czynienia z bardzo wysoko specjalistycznym, technicznym postępowaniem, do którego organizacje społeczne bądź strony mogą być dopuszczone w inny sposób, w taki sposób, że mogą brać udział w rozprawach administracyjnych albo mogą składać wnioski i opinie odnośnie do wstępnego raportu bezpieczeństwa, który będzie dokumentem o charakterze publicznym. Więc dostęp do wszelkiej informacji o tym, jak wygląda proces licencjonowania, jest i będzie zapewniony.",
+        "Natomiast jeżeli chodzi o kwestie wszystkich innych postępowań, w tym postępowania o wydanie pozwolenia na budowę, tutaj udział wszystkich uczestników postępowania będzie zapewniony zgodnie z powszechnie obowiązującymi przepisami prawa.",
+        "Pojawiło się jeszcze pytanie dotyczące przeniesienia siedziby spółki do Gdańska. Odpowiem na to w następujący sposób. Nie tylko Polskie Elektrownie Jądrowe przenoszą się do Gdańska. Swoje biuro w Gdańsku utworzył Bechtel, swoje biuro w Gdańsku utworzył Westinghouse, dlatego że to jest naturalny proces przejścia z fazy projektowania do fazy realizacji inwestycji, co, szanowni państwo, jest najlepszym dowodem na to, że ta inwestycja jest realizowana, bo potrzebni są ludzie na miejscu, którzy realizują inwestycje, a nie ludzie w Warszawie, którzy robią prezentację o inwestycji w PowerPoincie. W 2023 r. w Choczewie rósł las.",
+        "Chciałbym również odnieść się do bezpieczeństwa systemów teleinformatycznych. To jest bardzo ważne pytanie. Natomiast istotą tego jest dostosowanie wymogów ustawy, która była w tym kształcie przyjęta 15 lat temu, do tego, co nas dzisiaj czeka w związku z wyzwaniami i zagrożeniami cyberatakami, z bezpieczeństwem systemów teleinformatycznych. Dzisiaj otoczenie prawne w zakresie cyberbezpieczeństwa jest zupełnie inne, a przepisy, które są w Prawie atomowym, są nieadekwatne do poziomów bezpieczeństwa, które dzisiaj w innych ustawach, takich jak chociażby w zakresie bezpieczeństwa infrastruktury krytycznej, mają zastosowanie. To jest w praktyce podniesienie bezpieczeństwa systemów teleinformatycznych, a nie ich obniżanie.",
+        "Chciałbym się jeszcze odnieść do kwestii lokalizacji EJ2. Tutaj pojawiło się takie pytanie. To oczywiście nie jest przedmiotem tej konkretnej ustawy, ale jeżeli będziemy mówić o budowie drugiej elektrowni jądrowej, to to wszystko, co teraz nowelizujemy, jak np. wydanie decyzji lokalizacyjnej, decyzji o ustaleniu lokalizacji, to są przepisy, które będą miały zastosowanie do elektrowni drugiej, tak jak i do każdej innej. Natomiast jesteśmy w procesie, bierzemy pod uwagę w tej chwili te lokalizacje, Bełchatów, Konin, jako te wskazane pre-feasibility study - są wynegocjowane, zostaną niedługo podpisane. Jest utworzona struktura projektowa i jestem głęboko przekonany, że w przyszłym roku decyzje dotyczące tego preferowanego partnera mogą się pojawić.",
+        "Patrzę, czy jest jeszcze jakieś pytanie, które się znalazło...",
+        "Mamy certyfikowane firmy w zakresie NQA-1. Polskie Elektrownie Jądrowe wydały pierwsze zlecenie na zakup pewnych elementów o długim terminie budowy. I tu już z pięciu zleceń, które zostały przekazane, trzy trafią do polskich firm. Te polskie firmy są w tej chwili na etapie finalizowania wymagań certyfikacyjnych w zakresie NQA-1, czyli na pięć zleceń dużych paczek trzy trafią do polskich firm.",
+        "Myślę, że na większość pytań udało mi się odpowiedzieć. Jeżeli nie, to oczywiście jestem gotowy w bezpośrednich rozmowach albo pisemnie na resztę odpowiedzieć.",
+        "Patrzę jeszcze na pana posła, który odnosił się do mojego dużego zaangażowania."
+      ],
+      "interjections": [
+        {
+          "speaker": null,
+          "text": "Dzwonek",
+          "paragraph": 17
+        },
+        {
+          "speaker": "Poseł Maciej Małecki",
+          "text": "Jeszcze Komitet Ekonomiczny Rady Ministrów. Nie zdążyłem...",
+          "paragraph": 21
+        }
+      ]
+    },
+    {
+      "speaker_label": "Wicemarszałek Szymon Hołownia",
+      "paragraphs": [
+        "Nie, nie, nie. Moment, moment.",
+        "Panie ministrze, ostatnie słowo."
+      ],
+      "interjections": []
+    },
+    {
+      "speaker_label": "Sekretarz Stanu w Ministerstwie Energii Wojciech Wrochna",
+      "paragraphs": [
+        "To zacytuję tylko pana marszałka, który powiedział, że może minister lubi ciężko pracować."
+      ],
+      "interjections": []
+    },
+    {
+      "speaker_label": "Wicemarszałek Szymon Hołownia",
+      "paragraphs": [
+        "Tak jest. I żadnej pracy się nie boi."
+      ],
+      "interjections": []
+    },
+    {
+      "speaker_label": "Sekretarz Stanu w Ministerstwie Energii Wojciech Wrochna",
+      "paragraphs": [
+        "Potwierdzam. I żadnej pracy się nie boi."
+      ],
+      "interjections": []
+    },
+    {
+      "speaker_label": "Wicemarszałek Szymon Hołownia",
+      "paragraphs": [
+        "Wspaniale. Bardzo się cieszę.",
+        "Ale ten gest ludzkiego współczucia ze strony pana posła Małeckiego z pewnością koi serca, prawda?"
+      ],
+      "interjections": [
+        {
+          "speaker": "Poseł Maciej Małecki",
+          "text": "Panie ministrze, ja wiem, że pan musi...",
+          "paragraph": 0
+        }
+      ]
+    },
+    {
+      "speaker_label": "Sekretarz Stanu w Ministerstwie Energii Wojciech Wrochna",
+      "paragraphs": [
+        "Potwierdzam."
+      ],
+      "interjections": []
+    }
+  ]
+}

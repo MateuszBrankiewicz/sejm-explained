@@ -1,1 +1,1 @@
-"""Schemat bazy, migracje, dostęp do Postgresa."""
+"""Database schema, migrations, Postgres access."""

@@ -21,7 +21,8 @@ build-backend = "uv_build"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
-    "db: testy wymagające działającego Postgresa (make db-up)",
+    "db: tests that need a running Postgres (make db-up)",
+    "slow: tests over all downloaded data (data/raw)",
 ]
 
 [tool.ruff]

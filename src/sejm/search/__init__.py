@@ -1,1 +1,1 @@
-"""Wyszukiwanie: BM25, wektory, RRF, reranker."""
+"""Search: BM25, vectors, RRF, reranker."""

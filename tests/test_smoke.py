@@ -1,4 +1,4 @@
-"""Sprawdza tylko, że pakiet i konfiguracja się ładują. Prawdziwe testy zaczynają się od parsera (M1)."""
+"""Only checks that the package and settings load."""
 
 from sejm.config import Settings
 
