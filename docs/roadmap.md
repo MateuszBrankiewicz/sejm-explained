@@ -66,7 +66,7 @@ Tydzień 2 — klient i pobieranie
 Tydzień 3 — schemat i raport
 - [x] Schemat tabel: `mp`, `club`, `mp_club_membership (mp, club, od, do)`, `sitting`, `statement`, `print (term, number)`, `voting`, `vote`. Migracje w czystym SQL (`make migrate`). Kolumny głosowań i druków sprawdzone na prawdziwych odpowiedziach API.
 - [ ] Przy wypowiedzi i głosie zapisywać klub z dnia wypowiedzi/głosowania, a nie obecny klub posła. Sprawdzić, czy HTML wypowiedzi podaje klub; jeśli nie, wyliczać z historii członkostwa.
-- [ ] Normalizacja: HTML → czysty tekst + metadane + link do źródła.
+- [x] Normalizacja: HTML → czysty tekst + metadane + link do źródła. Wczytywanie do bazy: `make load` (posłowie, posiedzenia, wypowiedzi z segmentami), idempotentne; dzień 2026-11-18 wczytany w całości (387 wypowiedzi).
 - [ ] Dzielenie na fragmenty: jedna wypowiedź = jeden fragment, długie dzielone z zakładką (rozmiar na razie „na oko”, mierzymy w M2).
 - [ ] Interpelacje: na razie tylko tekst z JSON-a; PDF-y odpowiedzi i filtr danych osobowych przesuwam na później (patrz „Odłożone”).
 - [ ] **Raport `docs/dane.md`:** ile wypowiedzi, rozkład długości, ilu mówców, ile pustych / dziwnych rekordów, przykłady problemów.

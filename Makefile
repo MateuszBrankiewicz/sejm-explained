@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql migrate test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql migrate fetch load test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -24,6 +24,9 @@ db-psql:       ## psql console
 fetch:         ## Download one sitting into data/raw (make fetch SITTING=69)
 	@test -n "$(SITTING)" || { echo "usage: make fetch SITTING=<number>"; exit 2; }
 	uv run python -m sejm.ingest.fetch $(SITTING)
+
+load:          ## Load data/raw into the database (after make migrate)
+	uv run python -m sejm.db.load
 
 test:          ## Tests (without tests that need the database)
 	uv run pytest -m "not db"
