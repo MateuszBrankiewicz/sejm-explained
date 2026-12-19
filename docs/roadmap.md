@@ -64,7 +64,7 @@ Tydzień 2 — klient i pobieranie
 - [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie mówi, co się zmieniło (brak ETag), więc porównujemy sami.
 
 Tydzień 3 — schemat i raport
-- [ ] Schemat tabel: `mp`, `club`, `mp_club_membership (mp, club, od, do)`, `sitting`, `statement`, `print (term, number)`, `voting`, `vote`. Migracje (np. Alembic albo czyste SQL).
+- [x] Schemat tabel: `mp`, `club`, `mp_club_membership (mp, club, od, do)`, `sitting`, `statement`, `print (term, number)`, `voting`, `vote`. Migracje w czystym SQL (`make migrate`). Kolumny głosowań i druków sprawdzone na prawdziwych odpowiedziach API.
 - [ ] Przy wypowiedzi i głosie zapisywać klub z dnia wypowiedzi/głosowania, a nie obecny klub posła. Sprawdzić, czy HTML wypowiedzi podaje klub; jeśli nie, wyliczać z historii członkostwa.
 - [ ] Normalizacja: HTML → czysty tekst + metadane + link do źródła.
 - [ ] Dzielenie na fragmenty: jedna wypowiedź = jeden fragment, długie dzielone z zakładką (rozmiar na razie „na oko”, mierzymy w M2).
