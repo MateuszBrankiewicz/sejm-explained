@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql fetch test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -17,6 +17,10 @@ db-reset:      ## Remove the database including data
 
 db-psql:       ## psql console
 	docker compose exec db psql -U sejm -d sejm
+
+fetch:         ## Download one sitting into data/raw (make fetch SITTING=69)
+	@test -n "$(SITTING)" || { echo "usage: make fetch SITTING=<number>"; exit 2; }
+	uv run python -m sejm.ingest.fetch $(SITTING)
 
 test:          ## Tests (without tests that need the database)
 	uv run pytest -m "not db"
