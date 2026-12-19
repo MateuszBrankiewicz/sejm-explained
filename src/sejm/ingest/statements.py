@@ -17,7 +17,7 @@ class StatementParseError(ValueError):
 
 
 class AgendaItem(BaseModel):
-    number: int
+    number: int | None  # None: a title with no numbered heading, e.g. "Oświadczenia." at the end of a day
     title: str
     prints: list[str]
 
@@ -64,8 +64,10 @@ API_BASE = "https://api.sejm.gov.pl/sejm"
 _H1 = re.compile(r"<h1>(.*?)</h1>", re.S)
 _H1_TEXT = re.compile(r"(\d+)\. kadencja,\s*(\d+)\. posiedzenie,\s*(\d+)\. dzień \((\d{2})-(\d{2})-(\d{4})\)")
 _SPEAKER_H2 = re.compile(r'<h2 class="mowca">(.*?)</h2>', re.S)
+# The numbered heading is optional: "Oświadczenia." comes as <p class="punkt-tytul"> alone.
 _AGENDA = re.compile(
-    r'<h2 class="punkt">\s*(\d+)\. punkt porządku dziennego:\s*</h2>\s*<p class="punkt-tytul">(.*?)</p>', re.S
+    r'(?:<h2 class="punkt">\s*(\d+)\. punkt porządku dziennego:\s*</h2>\s*)?<p class="punkt-tytul">(.*?)</p>',
+    re.S,
 )
 _PRINTS = re.compile(r"\(druki? nr ([^)]*)\)")
 # Superscript digits are kept as part of the number ("123<sup>1</sup>" -> "123¹").
@@ -226,9 +228,11 @@ def _agenda_item(doc: str) -> AgendaItem | None:
     if not m:
         return None
     title = _clean(m[2])
+    if m[1] is None and not title:  # empty title, no number: e.g. the secretary's announcements
+        return None
     prints = _PRINTS.search(title)
     return AgendaItem(
-        number=int(m[1]),
+        number=int(m[1]) if m[1] else None,
         title=title,
         prints=_PRINT_NUMBER.findall(prints[1]) if prints else [],
     )

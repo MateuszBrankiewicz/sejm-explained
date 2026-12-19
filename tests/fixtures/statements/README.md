@@ -14,6 +14,7 @@ Pobrane 2026-12-06 z 69. posiedzenia, dzień 2026-11-18 (388 wypowiedzi). Lista 
 | 080 | Poseł Sprawozdawca | „Sprawozdawca” w nagłówku, w liście `rapporteur: true` |
 | 103 | Poseł, tekst niewygłoszony | Dopisek „(tekst niewygłoszony)” w nagłówku, w liście `unspoken: true` i brak `startDateTime`/`endDateTime` |
 | 235 | Najdłuższa wypowiedź dnia (sekretarz stanu, ok. 17 min) | **W środku wymiana z wicemarszałkiem** zapisana jako zwykłe akapity `<p>Wicemarszałek Szymon Hołownia:</p>`. Bez podziału na segmenty słowa marszałka zostałyby przypisane ministrowi |
+| 353 | Poseł, oświadczenie (koniec dnia) | Punkt „Oświadczenia.” to sam `<p class="punkt-tytul">` bez `<h2 class="punkt">` z numerem → `agenda_item.number = null`. Wtrącenia innego posła w nawiasach |
 
 Obserwacje (do raportu `docs/dane.md`):
 - **HTML nie podaje klubu.** Nagłówek to tylko funkcja + imię i nazwisko (`<h2 class="mowca">Poseł Lidia Czechak:</h2>`).
