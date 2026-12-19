@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql migrate test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -14,6 +14,9 @@ db-down:       ## Stop the database (data is kept)
 
 db-reset:      ## Remove the database including data
 	docker compose down -v
+
+migrate:       ## Apply pending SQL migrations (src/sejm/db/migrations)
+	uv run python -m sejm.db.migrate
 
 db-psql:       ## psql console
 	docker compose exec db psql -U sejm -d sejm
