@@ -3,8 +3,9 @@
 --
 -- Keys are the API's own identifiers, so a repeated ingest upserts (INSERT ... ON CONFLICT).
 -- Every table carries `term`: MP ids, print numbers and sitting numbers are unique only within a term.
--- Columns marked TO VERIFY come from the API docs, not from downloaded data (the API was down on
--- 2026-12-19); a later migration corrects them once real answers are in data/raw.
+-- Voting, vote, print and MP columns checked against real answers on 2026-12-19 (term10/votings/69,
+-- votings/69/1, prints/3138, MP). TO VERIFY marks values not seen yet (no list vote on sitting 69).
+-- API dates have no time zone: they are Warsaw local time, converted on insert into timestamptz.
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;  -- `=` on plain columns inside the EXCLUDE constraint below
 
@@ -124,10 +125,13 @@ CREATE TABLE print (
     term           smallint NOT NULL,
     number         text     NOT NULL,  -- text: "3138-A", "123¹"
     title          text     NOT NULL,
-    document_date  date,         -- TO VERIFY: documentDate
-    delivery_date  date,         -- TO VERIFY: deliveryDate
-    change_date    timestamptz,  -- TO VERIFY: changeDate; compared on refresh (API has no ETag)
-    process_prints text[]   NOT NULL DEFAULT '{}',  -- TO VERIFY: processPrint, the main print(s) of the process
+    document_date  date,         -- documentDate
+    delivery_date  date,         -- deliveryDate
+    change_date    timestamptz,  -- changeDate; compared on refresh (API has no ETag)
+    process_prints text[]   NOT NULL DEFAULT '{}',  -- processPrint: the main print(s) of the process
+    -- numberAssociated: for an additional print (additionalPrints, e.g. "3138-001", an opinion on a
+    -- bill) the print(s) it belongs to; stored as its own row so its title is searchable.
+    associated_prints text[] NOT NULL DEFAULT '{}',
     PRIMARY KEY (term, number)
 );
 
@@ -142,19 +146,22 @@ CREATE TABLE voting (
     title             text     NOT NULL,
     topic             text,
     description       text,
-    kind              text     NOT NULL,  -- TO VERIFY: ELECTRONIC / TRADITIONAL / ON_LIST
-    majority_type     text,
+    kind              text     NOT NULL,  -- ELECTRONIC; TO VERIFY: TRADITIONAL / ON_LIST (not seen yet)
+    majority_type     text,     -- e.g. SIMPLE_MAJORITY
+    majority_votes    integer,  -- votes needed to pass (majorityVotes)
     yes               integer,
     no                integer,
     abstain           integer,
     not_participating integer,
     total_voted       integer,
+    present           integer,  -- as given by the API; 0 in electronic votings, meaning not clear yet
     PRIMARY KEY (term, sitting, voting_number),
     FOREIGN KEY (term, sitting) REFERENCES sitting
 );
 
--- Prints a voting is about, parsed from its title/topic ("druk nr ..."). No foreign key to print:
--- a voting may name a print that is not ingested yet.
+-- Prints a voting is about. The API has no field for them: parsed from the title, which has them in
+-- 149 of 153 votings on sitting 69, as "(druki nr 2884 i 3130)" or "dotyczące druku 3295".
+-- No foreign key to print: a voting may name a print that is not ingested yet.
 CREATE TABLE voting_print (
     term          smallint NOT NULL,
     sitting       smallint NOT NULL,
@@ -166,15 +173,16 @@ CREATE TABLE voting_print (
 
 CREATE INDEX voting_print_print_idx ON voting_print (term, print_number);
 
--- One MP's vote. club_id is the club given with the vote by the API, i.e. on the voting day; it is
--- also the main source of mp_club_membership.
+-- One MP's vote. club_id is the club the API gives with each vote, i.e. on the voting day (confirmed:
+-- {"MP": 1, "club": "PiS", "vote": "YES"}); it is also the main source of mp_club_membership.
+-- Non-attached MPs have the club id 'niez.'.
 CREATE TABLE vote (
     term          smallint NOT NULL,
     sitting       smallint NOT NULL,
     voting_number integer  NOT NULL,
     mp_id         integer  NOT NULL,
     club_id       text     NOT NULL,
-    vote          text     NOT NULL,  -- TO VERIFY: YES / NO / ABSTAIN / ABSENT / VOTE_VALID (list votes)
+    vote          text     NOT NULL,  -- YES / NO / ABSTAIN / ABSENT; TO VERIFY: VOTE_VALID (list votes)
     PRIMARY KEY (term, sitting, voting_number, mp_id),
     FOREIGN KEY (term, sitting, voting_number) REFERENCES voting ON DELETE CASCADE,
     FOREIGN KEY (term, mp_id) REFERENCES mp,
