@@ -1,0 +1,48 @@
+{
+  "kind": "statement",
+  "term": 10,
+  "sitting": 69,
+  "sitting_day": 2,
+  "date": "2026-11-18",
+  "num": 353,
+  "source_url": "https://api.sejm.gov.pl/sejm/term10/proceedings/69/2026-11-18/transcripts/353",
+  "agenda_item": {
+    "number": null,
+    "title": "Oświadczenia.",
+    "prints": []
+  },
+  "speaker_label": "Poseł Roman Fritz",
+  "rapporteur": false,
+  "unspoken": false,
+  "segments": [
+    {
+      "speaker_label": "Poseł Roman Fritz",
+      "paragraphs": [
+        "Wysoka Izbo! Prześladowań polskich przedsiębiorców ciąg dalszy. Małaszewicze. Dzisiaj mieliśmy okazję uczestniczyć w obradach sejmowej Komisji Gospodarki i Rozwoju, gdzie ten temat zgłosili właśnie zagrożeni przedsiębiorcy z Małaszewicz, czyli z ogromnego terminala przeładunkowego, końcówki jedwabnego szlaku łączącego Białoruś z Unią Europejską. Proszę państwa, kilka takich refleksji, które są dosyć, jak myślę, ciekawe dla wszystkich. Otóż przede wszystkim zagrożonych jest ok. tysiąc miejsc pracy. Dług celny polskich przedsiębiorców, który narasta, a który jest niesłusznie naliczany, wynosi już 291 mln zł. Zgłaszane były te problemy już dawno. Rząd z tym nic nie robi, a prezydium Komisji Gospodarki i Rozwoju cały czas przyspieszało zakończenie dzisiejszych obrad, aby nie mogło być żadnych konkluzji. I tłumaczyli się czym? Że sala zajęta i już nie można dłużej rozmawiać. A sala była wolna. Przez godzinę jeszcze tam rozmawiałem z innymi ludźmi. Nikt tam nie miał żadnych zajęć. To jest skandal proszę państwa, co się wyczynia. To grozi paraliżem całej tej magistrali kolejowej, dlatego że zdesperowani przedsiębiorcy chcą już od 1 stycznia zastosować włoski strajk, czyli kontrolować kontener po kontenerze, rozplombowywać, sprawdzać, co jest w środku. To grozi też paraliżem praktycznie całej Polski. Ażeby zilustrować, ile tego wszystkiego jeździ, padła konkretna liczba: 330 tys. kontenerów w ciągu roku. Wagonami z Chin.",
+        "To jest, proszę państwa, rzecz, której polski rząd nie może w ogóle ruszyć. Nie ma pomysłu i to było widać. Bardzo dziękuję."
+      ],
+      "interjections": [
+        {
+          "speaker": null,
+          "text": "Dzwonek",
+          "paragraph": 0
+        },
+        {
+          "speaker": "Poseł Włodzimierz Skalik",
+          "text": "To jest problem.",
+          "paragraph": 0
+        },
+        {
+          "speaker": null,
+          "text": "Oklaski",
+          "paragraph": 1
+        },
+        {
+          "speaker": "Poseł Włodzimierz Skalik",
+          "text": "Brawo!",
+          "paragraph": 1
+        }
+      ]
+    }
+  ]
+}

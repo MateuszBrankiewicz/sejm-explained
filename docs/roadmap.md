@@ -218,5 +218,5 @@ Można pominąć, jeśli goni czas: demo działa bez niego. Ale to najciekawsza 
 
 1. ~~Założyć repo projektu z Postgresem + pgvector w Docker Compose i pytestem.~~ (zrobione)
 2. ~~Rozebrać HTML jednej wypowiedzi, zapisać przykłady i napisać do nich pierwsze (czerwone) testy parsera.~~ (zrobione)
-3. Pobrać jedno całe posiedzenie. ← teraz: skrypt pobierający (klient API i wybór dni posiedzeń gotowe)
+3. Pobrać jedno całe posiedzenie. ← skrypt gotowy (`make fetch SITTING=69`); 2026-12-19 API nie odpowiadało (`term10/proceedings`: Proxy Error), pobranie do powtórzenia
 4. ~~Spisać 20 pierwszych pytań.~~ (zrobione, 26 w `eval/pytania.jsonl`)

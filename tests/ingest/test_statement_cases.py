@@ -47,6 +47,27 @@ def test_no_agenda_item() -> None:
     assert s.agenda_item is None
 
 
+def title_only(title: str) -> str:
+    """Agenda title with no numbered <h2 class="punkt"> heading, like "Oświadczenia." at the end of a day."""
+    html = page(paras("Dziękuję."), agenda_heading=None)
+    return html.replace("</h1>\r\n", f'</h1>\r\n<p class="punkt-tytul">\r\n{title}\r\n</p>\r\n', 1)
+
+
+def test_agenda_title_without_number_is_kept() -> None:
+    # FAILURE_ANALYSIS #6: 35 "Oświadczenia." statements (pos. 69, 2026-11-18) lost their agenda item.
+    s = parse_page(title_only("Oświadczenia."))
+    assert s.agenda_item is not None
+    assert s.agenda_item.number is None
+    assert s.agenda_item.title == "Oświadczenia."
+    assert s.agenda_item.prints == []
+
+
+def test_empty_agenda_title_without_number_is_no_agenda_item() -> None:
+    # Statement 001 (secretary's announcements) has an empty <p class="punkt-tytul">.
+    s = parse_page(title_only(""))
+    assert s.agenda_item is None
+
+
 # --- parentheses: interjections vs. content ---
 
 

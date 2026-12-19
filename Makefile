@@ -21,6 +21,10 @@ migrate:       ## Apply pending SQL migrations (src/sejm/db/migrations)
 db-psql:       ## psql console
 	docker compose exec db psql -U sejm -d sejm
 
+fetch:         ## Download one sitting into data/raw (make fetch SITTING=69)
+	@test -n "$(SITTING)" || { echo "usage: make fetch SITTING=<number>"; exit 2; }
+	uv run python -m sejm.ingest.fetch $(SITTING)
+
 test:          ## Tests (without tests that need the database)
 	uv run pytest -m "not db"
 
