@@ -14,6 +14,7 @@ import pytest
 
 from sejm.db.load import load_day, load_mps
 from sejm.db.migrate import MIGRATIONS_DIR, apply_migrations
+from sejm.db.votings import load_votings
 from sejm.jsontypes import JSON
 
 from .conftest import temp_database
@@ -61,3 +62,34 @@ def test_cached_day_loads_completely_and_twice_the_same(
     assert [
         db.execute(f"SELECT count(*) FROM {t}").fetchone() for t in ("statement", "statement_segment")
     ] == rows
+
+
+CACHED_VOTING_SITTINGS = sorted(
+    int(p.name) for p in RAW_DIR.glob("term10/votings/*") if p.is_dir() and p.name.isdigit()
+)
+
+
+@pytest.mark.parametrize("sitting", CACHED_VOTING_SITTINGS)
+def test_cached_votings_load_completely_and_match_their_counts(
+    db: psycopg.Connection[tuple[object, ...]], sitting: int
+) -> None:
+    db.execute(
+        "INSERT INTO sitting (term, number, title) VALUES (10, %s, 'test') ON CONFLICT DO NOTHING", (sitting,)
+    )
+    cached = len(list((RAW_DIR / f"term10/votings/{sitting}").glob("*.json")))
+
+    first = load_votings(db, RAW_DIR, 10, sitting)
+    second = load_votings(db, RAW_DIR, 10, sitting)
+
+    assert first.failed == {}
+    assert first.votings == cached
+    assert second == first
+    # the API's own totals agree with the stored votes
+    mismatched = db.execute(
+        "SELECT voting_number FROM voting v WHERE term = 10 AND sitting = %s AND (yes, no, abstain) <>"
+        " (SELECT count(*) FILTER (WHERE vote = 'YES'), count(*) FILTER (WHERE vote = 'NO'),"
+        "  count(*) FILTER (WHERE vote = 'ABSTAIN') FROM vote x"
+        "  WHERE x.term = v.term AND x.sitting = v.sitting AND x.voting_number = v.voting_number)",
+        (sitting,),
+    ).fetchall()
+    assert mismatched == []

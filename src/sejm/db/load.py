@@ -4,25 +4,22 @@ The contract is defined by tests/db/test_load.py. Run: python -m sejm.db.load (m
 Every function only upserts, so loading the same cache again changes nothing.
 """
 
-import json
 import logging
 import sys
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.types.json import Jsonb
 
 from sejm.config import Settings
+from sejm.db.common import Conn, entries, int_field, local_time, read_json, sitting_exists, str_field
+from sejm.db.votings import VotingLoad, current_clubs, load_votings, rebuild_memberships
 from sejm.ingest.statements import Statement, StatementParseError, parse_statement
 from sejm.jsontypes import JSON
 
 log = logging.getLogger(__name__)
-
-Conn = psycopg.Connection[tuple[object, ...]]
-WARSAW = ZoneInfo("Europe/Warsaw")  # API times have no zone; they are local time of the Sejm
 
 
 @dataclass(frozen=True)
@@ -37,6 +34,8 @@ class CacheLoad:
     mps: int
     sittings: int
     days: list[DayLoad]
+    votings: list[VotingLoad]
+    memberships: int  # club periods after the rebuild
 
 
 # --- MPs and sittings ---
@@ -45,12 +44,12 @@ class CacheLoad:
 def load_mps(conn: Conn, term: int, mps_json: JSON) -> int:
     """Upsert MPs from term{term}/MP; malformed entries are skipped with a warning."""
     loaded = 0
-    for entry in _entries(mps_json):
+    for entry in entries(mps_json):
         mp_id, first, last, full = (
-            _int(entry, "id"),
-            _str(entry, "firstName"),
-            _str(entry, "lastName"),
-            _str(entry, "firstLastName"),
+            int_field(entry, "id"),
+            str_field(entry, "firstName"),
+            str_field(entry, "lastName"),
+            str_field(entry, "firstLastName"),
         )
         active = entry.get("active")
         if (
@@ -69,7 +68,16 @@ def load_mps(conn: Conn, term: int, mps_json: JSON) -> int:
             " ON CONFLICT (term, id) DO UPDATE SET first_name = EXCLUDED.first_name,"
             " last_name = EXCLUDED.last_name, full_name = EXCLUDED.full_name, active = EXCLUDED.active,"
             " district_num = EXCLUDED.district_num, district_name = EXCLUDED.district_name",
-            (term, mp_id, first, last, full, active, _int(entry, "districtNum"), _str(entry, "districtName")),
+            (
+                term,
+                mp_id,
+                first,
+                last,
+                full,
+                active,
+                int_field(entry, "districtNum"),
+                str_field(entry, "districtName"),
+            ),
         )
         loaded += 1
     return loaded
@@ -78,8 +86,8 @@ def load_mps(conn: Conn, term: int, mps_json: JSON) -> int:
 def load_sittings(conn: Conn, term: int, proceedings_json: JSON) -> int:
     """Upsert sittings from term{term}/proceedings; number 0 (planned) and malformed entries are skipped."""
     loaded = 0
-    for entry in _entries(proceedings_json):
-        number, title = _int(entry, "number"), _str(entry, "title")
+    for entry in entries(proceedings_json):
+        number, title = int_field(entry, "number"), str_field(entry, "title")
         if number is None or number <= 0 or title is None:
             if number != 0:
                 log.warning("term %d: skipping malformed proceedings entry %r", term, entry)
@@ -98,20 +106,17 @@ def load_sittings(conn: Conn, term: int, proceedings_json: JSON) -> int:
 
 def load_day(conn: Conn, raw_dir: Path, term: int, sitting: int, day: date) -> DayLoad:
     """Load one cached day; a statement that cannot be loaded is skipped and reported in failed."""
-    if (
-        conn.execute("SELECT 1 FROM sitting WHERE term = %s AND number = %s", (term, sitting)).fetchone()
-        is None
-    ):
+    if not sitting_exists(conn, term, sitting):
         raise ValueError(f"sitting {sitting} of term {term} is not in the database: load the sittings first")
     day_dir = raw_dir / f"term{term}/proceedings/{sitting}/{day.isoformat()}"
-    listing: JSON = json.loads((day_dir / "transcripts.json").read_text(encoding="utf-8"))
+    listing = read_json(day_dir / "transcripts.json")
     known_mps = {r[0] for r in conn.execute("SELECT id FROM mp WHERE term = %s", (term,)).fetchall()}
 
     failed: dict[int, str] = {}
     ready: list[tuple[dict[str, JSON], Statement]] = []
     day_number: int | None = None
-    for entry in _entries(listing.get("statements") if isinstance(listing, dict) else None):
-        num = _int(entry, "num")
+    for entry in entries(listing.get("statements") if isinstance(listing, dict) else None):
+        num = int_field(entry, "num")
         if num is None or num < 0:
             log.warning("sitting %d, %s: skipping malformed statement entry %r", sitting, day, entry)
             continue
@@ -128,7 +133,7 @@ def load_day(conn: Conn, raw_dir: Path, term: int, sitting: int, day: date) -> D
         if not isinstance(parsed, Statement):
             failed[num] = "not a statement (no speaker heading)"
             continue
-        member = _int(entry, "memberID")
+        member = int_field(entry, "memberID")
         if member and member not in known_mps:
             failed[num] = f"memberID {member} is not in the mp table"
             continue
@@ -152,7 +157,7 @@ def _store_statement(conn: Conn, entry: dict[str, JSON], s: Statement) -> None:
     """Replace one statement as a whole: upsert the row, then its segments from scratch."""
     key = (s.term, s.sitting, s.date, s.num)
     agenda = s.agenda_item
-    member = _int(entry, "memberID")
+    member = int_field(entry, "memberID")
     conn.execute(
         "INSERT INTO statement (term, sitting, day, num, speaker_label, speaker_name, speaker_function,"
         " mp_id, rapporteur, secretary, unspoken, started_at, ended_at, agenda_number, agenda_title,"
@@ -167,14 +172,14 @@ def _store_statement(conn: Conn, entry: dict[str, JSON], s: Statement) -> None:
         (
             *key,
             s.speaker_label,
-            _str(entry, "name"),
-            _str(entry, "function") or None,
+            str_field(entry, "name"),
+            str_field(entry, "function") or None,
             member or None,  # memberID 0: minister or guest, not an MP
             entry.get("rapporteur") is True,
             entry.get("secretary") is True,
             entry.get("unspoken") is True,
-            _local_time(entry, "startDateTime"),
-            _local_time(entry, "endDateTime"),
+            local_time(entry, "startDateTime"),
+            local_time(entry, "endDateTime"),
             agenda.number if agenda else None,
             agenda.title if agenda else None,
             agenda.prints if agenda else [],
@@ -203,16 +208,24 @@ def _store_statement(conn: Conn, entry: dict[str, JSON], s: Statement) -> None:
 
 
 def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
-    """MPs, sittings, then every cached day with a published statement list, in date order."""
+    """MPs, sittings, every cached day and sitting's votings, then the club history is rebuilt."""
     term_dir = raw_dir / f"term{term}"
-    mps = load_mps(conn, term, _read_json(term_dir / "MP.json"))
-    sittings = load_sittings(conn, term, _read_json(term_dir / "proceedings.json"))
+    mps_json = read_json(term_dir / "MP.json")
+    mps = load_mps(conn, term, mps_json)
+    sittings = load_sittings(conn, term, read_json(term_dir / "proceedings.json"))
     cached = sorted(
         (date.fromisoformat(p.parent.name), int(p.parent.parent.name))
         for p in term_dir.glob("proceedings/*/*/transcripts.json")
     )
     days = [load_day(conn, raw_dir, term, sitting, day) for day, sitting in cached]
-    return CacheLoad(mps=mps, sittings=sittings, days=days)
+    voting_sittings = sorted(
+        int(p.name) for p in term_dir.glob("votings/*") if p.is_dir() and p.name.isdigit()
+    )
+    votings = [load_votings(conn, raw_dir, term, sitting) for sitting in voting_sittings]
+    # The MP list is a snapshot of current clubs, taken when the file was downloaded.
+    as_of = date.fromtimestamp((term_dir / "MP.json").stat().st_mtime)
+    memberships = rebuild_memberships(conn, term, current_clubs(mps_json), as_of)
+    return CacheLoad(mps=mps, sittings=sittings, days=days, votings=votings, memberships=memberships)
 
 
 def main() -> int:
@@ -224,46 +237,14 @@ def main() -> int:
     except (OSError, ValueError, psycopg.Error) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    failed = sum(len(d.failed) for d in result.days)
+    failed = sum(len(d.failed) for d in result.days) + sum(len(v.failed) for v in result.votings)
     statements = sum(d.statements for d in result.days)
+    votings = sum(v.votings for v in result.votings)
     print(
-        f"{result.mps} MPs, {result.sittings} sittings, {len(result.days)} days, "
-        f"{statements} statements, {failed} skipped"
+        f"{result.mps} MPs, {result.sittings} sittings, {len(result.days)} days, {statements} statements, "
+        f"{votings} votings, {result.memberships} club periods, {failed} skipped"
     )
     return 1 if failed else 0
-
-
-# --- JSON helpers: API answers are untrusted, narrow every value ---
-
-
-def _read_json(path: Path) -> JSON:
-    data: JSON = json.loads(path.read_text(encoding="utf-8"))
-    return data
-
-
-def _entries(data: JSON) -> list[dict[str, JSON]]:
-    return [e for e in data if isinstance(e, dict)] if isinstance(data, list) else []
-
-
-def _int(entry: dict[str, JSON], key: str) -> int | None:
-    value = entry.get(key)
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
-
-
-def _str(entry: dict[str, JSON], key: str) -> str | None:
-    value = entry.get(key)
-    return value if isinstance(value, str) else None
-
-
-def _local_time(entry: dict[str, JSON], key: str) -> datetime | None:
-    value = _str(entry, key)
-    if value is None:
-        return None
-    try:
-        return datetime.fromisoformat(value).replace(tzinfo=WARSAW)
-    except ValueError:
-        log.warning("statement %r: malformed %s %r", entry.get("num"), key, value)
-        return None
 
 
 if __name__ == "__main__":

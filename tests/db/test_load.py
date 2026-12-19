@@ -15,8 +15,9 @@ Contract under test (sejm.db.load):
     - a statement is replaced as a whole: its old segments are removed
     - a statement that cannot be loaded (HTML missing from the cache, parse error, memberID not in
       the mp table) is skipped and recorded in failed {num: reason}; the rest of the day is loaded
-- load_cache(conn, raw_dir, term) -> CacheLoad(mps, sittings, days): MP.json and proceedings.json,
-  then every cached day that has transcripts.json, in date order
+- load_cache(conn, raw_dir, term) -> CacheLoad(mps, sittings, days, votings, memberships): MP.json and
+  proceedings.json, then every cached day that has transcripts.json, in date order (votings and
+  memberships: tests/db/test_votings.py)
 - idempotence (roadmap M1): a second load of the same cache does not change the number of rows
 """
 
@@ -291,6 +292,9 @@ def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: P
 
     result = load_cache(db, raw_dir, 10)
 
-    assert result == CacheLoad(mps=6, sittings=1, days=[DayLoad(day=DAY, statements=8, failed={})])
+    # no votings cached: each of the 6 active MPs gets one open period from the MP list snapshot
+    assert result == CacheLoad(
+        mps=6, sittings=1, days=[DayLoad(day=DAY, statements=8, failed={})], votings=[], memberships=6
+    )
     assert load_cache(db, raw_dir, 10) == result
     assert count(db, "statement") == 8

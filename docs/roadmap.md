@@ -60,12 +60,12 @@ Tydzień 1 — szkielet i format wypowiedzi
 Tydzień 2 — klient i pobieranie
 - [x] Klient API: timeout 60 s, 3 ponowne próby z rosnącym odstępem, 1–2 zapytania/s, zapis surowych odpowiedzi na dysk (`data/raw/...`), ponowne uruchomienie nie pobiera drugi raz tego samego.
 - [ ] Pobrać jedno posiedzenie od początku do końca, potem całą kadencję w tle (pomijać posiedzenia z przyszłą datą).
-- [ ] Posłowie, kluby, druki, głosowania (z wynikami imiennymi).
+- [ ] Posłowie, kluby, druki, głosowania (z wynikami imiennymi). ← posłowie i głosowania gotowe (`make fetch` pobiera głosowania posiedzenia, posiedzenie 69: 153 głosowania), zostały druki i pobranie wszystkich 72 posiedzeń (5814 głosowań).
 - [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie mówi, co się zmieniło (brak ETag), więc porównujemy sami.
 
 Tydzień 3 — schemat i raport
 - [x] Schemat tabel: `mp`, `club`, `mp_club_membership (mp, club, od, do)`, `sitting`, `statement`, `print (term, number)`, `voting`, `vote`. Migracje w czystym SQL (`make migrate`). Kolumny głosowań i druków sprawdzone na prawdziwych odpowiedziach API.
-- [ ] Przy wypowiedzi i głosie zapisywać klub z dnia wypowiedzi/głosowania, a nie obecny klub posła. Sprawdzić, czy HTML wypowiedzi podaje klub; jeśli nie, wyliczać z historii członkostwa.
+- [x] Przy wypowiedzi i głosie zapisywać klub z dnia wypowiedzi/głosowania, a nie obecny klub posła. HTML klubu nie podaje, więc historia jest odtwarzana z głosów i migawki listy posłów (`rebuild_memberships`, widok `statement_club`).
 - [x] Normalizacja: HTML → czysty tekst + metadane + link do źródła. Wczytywanie do bazy: `make load` (posłowie, posiedzenia, wypowiedzi z segmentami), idempotentne; dzień 2026-11-18 wczytany w całości (387 wypowiedzi).
 - [ ] Dzielenie na fragmenty: jedna wypowiedź = jeden fragment, długie dzielone z zakładką (rozmiar na razie „na oko”, mierzymy w M2).
 - [ ] Interpelacje: na razie tylko tekst z JSON-a; PDF-y odpowiedzi i filtr danych osobowych przesuwam na później (patrz „Odłożone”).
