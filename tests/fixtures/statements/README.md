@@ -23,6 +23,7 @@ Obserwacje (do raportu `docs/dane.md`):
 - Data w `<h1>` w formacie `DD-MM-RRRR`; numer dnia posiedzenia też jest w `<h1>`.
 - Pliki mają końce linii CRLF, a tekst jest łamany twardo w środku zdań; akapity zaczynają się od 4 spacji.
 - Wtrącenia stenografów w nawiasach: `(Dzwonek)`, `(Oklaski)`, `(Wznowienie posiedzenia o godz. ...)`.
+- Pole `secretary` w liście wypowiedzi jest `true` nie tylko dla sekretarza posiedzenia (001), ale też dla „Sekretarza Stanu” w ministerstwie (235). Nie da się na nim polegać przy rozróżnianiu tych ról; zapisujemy je tak, jak podaje API.
 - Na końcu link „Przebieg posiedzenia” (`href="0#002"`) — kotwica do wypowiedzi w przebiegu dnia.
 
 ## Format oczekiwanego wyniku (`.json`)
