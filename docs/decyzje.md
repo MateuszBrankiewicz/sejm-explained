@@ -27,3 +27,7 @@ Klub posła w danym dniu to klub z jego ostatniego głosu tego dnia. Liczy się 
 Pierwszy okres nie ma początku: przed pierwszym głosem przyjmujemy ten sam klub. Wypowiedzi nowego posła sprzed jego pierwszego głosowania dostają więc klub z pierwszego głosu.
 Lista posłów to migawka obecnych klubów, a datą migawki jest data modyfikacji `MP.json`. Migawka zmienia historię tylko wtedy, gdy jest nowsza od ostatniego głosu i wskazuje inny klub. Wtedy zmiana dostaje datę pobrania listy. Posłów nieaktywnych pomijamy, bo lista podaje dla nich nieaktualny klub (np. `Polska2050-TD`).
 Głosowanie, którego nie da się zapisać w całości (nieznany poseł, głos bez klubu), pomijamy w całości. Głosowanie z brakującymi głosami fałszowałoby wyniki klubów.
+
+## 2026-12-22 — Zasady korzystania z API Sejmu
+[Regulamin API](https://api.sejm.gov.pl/sejm.html#rate_limit) dopuszcza 60 zapytań na minutę i wymaga nagłówka `User-Agent` z nazwą aplikacji i adresem kontaktowym. Dotąd wysyłaliśmy domyślny nagłówek biblioteki `httpx`. Teraz klient przedstawia się jako `sejm-explained/<wersja> (<repo>; <e-mail>)`, a adres pochodzi z `SEJM_CONTACT_EMAIL` w `.env`. Bez adresu pobieranie się nie zaczyna.
+Tempo to 0,9 zapytania na sekundę (54 na minutę), z małym zapasem do limitu. `Retry-After` po odpowiedzi 429 respektujemy w całości. Wcześniej skracaliśmy go do 60 s, a test `test_long_retry_after_is_capped` tego pilnował. Zmieniłem go świadomie na `test_long_retry_after_is_respected_in_full`: dłuższa przerwa jest lepsza niż blokada.

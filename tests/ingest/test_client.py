@@ -2,16 +2,18 @@
 
 Contract under test (sejm.ingest.client):
 - SejmClient(base_url, raw_dir, *, transport=None, timeout_s=60.0, retries=3, backoff_s=1.0,
-             min_interval_s=1.0, max_wait_s=60.0, sleep=time.sleep, clock=time.monotonic)
+             min_interval_s=1.0, max_wait_s=60.0, user_agent=None, sleep=time.sleep, clock=time.monotonic)
   The settings are public attributes with the same names (base_url, raw_dir, timeout_s, ...).
-- SejmClient.from_settings(settings): min_interval_s = 1 / requests_per_second
+- SejmClient.from_settings(settings): min_interval_s = 1 / requests_per_second; User-Agent in the format
+  the API rules require, "sejm-explained/<version> (<repo url>; <contact_email>)"; ValueError naming
+  SEJM_CONTACT_EMAIL when the address is missing or malformed
 - get_json(path, refresh=False, keep=None) -> JSON  cached at raw_dir/<path>.json
 - get_html(path, refresh=False) -> str              cached at raw_dir/<path>.html
 - refresh=True skips the cache read (lists that change retroactively) and overwrites the file
 - keep(data) -> bool decides whether a JSON answer is saved; the client itself knows nothing about
   the shape of answers (the "not published yet" rule lives in sejm.ingest.proceedings)
 - retried: 5xx, 429, timeout, connection error; wait before attempt n+1 is backoff_s * 2**(n-1),
-  for 429 at least Retry-After (seconds); no single wait is longer than max_wait_s;
+  capped at max_wait_s; for 429 at least the full Retry-After (seconds or an HTTP date), never capped;
   the min_interval_s limit applies to retries too
 - usable as a context manager; close() closes the HTTP connection
 - ApiError after the retries run out ("<n> attempts" in the message), or at once for other 4xx
@@ -29,6 +31,8 @@ import json
 import os
 import re
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
 from pathlib import Path
 
 import httpx
@@ -367,14 +371,61 @@ def test_429_without_retry_after_uses_backoff(tmp_path: Path) -> None:
     assert time.sleeps == [1.0]
 
 
-def test_long_retry_after_is_capped(tmp_path: Path) -> None:
-    # Retry-After: 3600 must not stop the download for an hour.
+def test_long_retry_after_is_respected_in_full(tmp_path: Path) -> None:
+    # The API rules: retry after the period in Retry-After, or the client may be blocked.
     time = FakeTime()
     rec = Recorder(httpx.Response(429, headers={"Retry-After": "3600"}), ok_json({}))
     client = make_client(tmp_path, rec, time, min_interval_s=0.0, max_wait_s=60.0)
     client.get_json("term10/mp")
 
-    assert time.sleeps == [60.0]
+    assert time.sleeps == [3600.0]
+
+
+def test_retry_after_as_http_date(tmp_path: Path) -> None:
+    time = FakeTime()
+    at = format_datetime(datetime.now(UTC) + timedelta(seconds=600), usegmt=True)
+    rec = Recorder(httpx.Response(429, headers={"Retry-After": at}), ok_json({}))
+    client = make_client(tmp_path, rec, time, min_interval_s=0.0)
+    client.get_json("term10/mp")
+
+    assert time.sleeps == [pytest.approx(600, abs=5)]
+
+
+@pytest.mark.parametrize("value", ["soon", "nan", "inf"])
+def test_malformed_retry_after_uses_backoff(tmp_path: Path, value: str) -> None:
+    time = FakeTime()
+    rec = Recorder(httpx.Response(429, headers={"Retry-After": value}), ok_json({}))
+    client = make_client(tmp_path, rec, time, backoff_s=1.0, min_interval_s=0.0)
+    client.get_json("term10/mp")
+
+    assert time.sleeps == [1.0]
+
+
+def test_user_agent_is_sent_with_every_request(tmp_path: Path) -> None:
+    rec = Recorder(httpx.Response(503), ok_json({}))
+    client = SejmClient(
+        BASE, tmp_path, transport=httpx.MockTransport(rec), sleep=FakeTime().sleep, user_agent="App/1 (x; y)"
+    )
+    client.get_json("term10/mp")
+
+    assert [r.headers["User-Agent"] for r in rec.requests] == ["App/1 (x; y)"] * 2
+
+
+def test_from_settings_identifies_the_app_and_its_contact(tmp_path: Path) -> None:
+    s = Settings(_env_file=None, raw_dir=tmp_path, contact_email="admin@example.org")  # pyright: ignore[reportCallIssue]
+    agent = SejmClient.from_settings(s).user_agent
+
+    assert agent is not None
+    assert re.fullmatch(
+        r"sejm-explained/\d+\.\d+\.\d+ \(https://github\.com/\S+; admin@example\.org\)", agent
+    )
+
+
+@pytest.mark.parametrize("email", [None, "", "admin", "a@example.org\r\nX: 1", "a@example.org; b)"])
+def test_from_settings_requires_a_contact_address(tmp_path: Path, email: str | None) -> None:
+    s = Settings(_env_file=None, raw_dir=tmp_path, contact_email=email)  # pyright: ignore[reportCallIssue]
+    with pytest.raises(ValueError, match="SEJM_CONTACT_EMAIL"):
+        SejmClient.from_settings(s)
 
 
 def test_retry_respects_the_politeness_limit(tmp_path: Path) -> None:
@@ -495,6 +546,7 @@ def test_negative_retries_is_rejected(tmp_path: Path) -> None:
 
 def test_from_settings_uses_rate_and_timeout(tmp_path: Path) -> None:
     s = Settings(
+        contact_email="admin@example.org",
         _env_file=None,  # pyright: ignore[reportCallIssue]
         api_base=BASE,
         raw_dir=tmp_path,

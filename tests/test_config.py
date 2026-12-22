@@ -21,5 +21,5 @@ def test_request_timeout_must_be_positive(value: float) -> None:
 def test_defaults_are_valid() -> None:
     s = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
 
-    assert s.requests_per_second == 1.0
+    assert s.requests_per_second == 0.9  # the API allows 60 a minute
     assert s.request_timeout_s == 60.0

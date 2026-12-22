@@ -158,6 +158,16 @@ def _store_statement(conn: Conn, entry: dict[str, JSON], s: Statement) -> None:
     key = (s.term, s.sitting, s.date, s.num)
     agenda = s.agenda_item
     member = int_field(entry, "memberID")
+    started_at, ended_at = local_time(entry, "startDateTime"), local_time(entry, "endDateTime")
+    if started_at and ended_at and ended_at < started_at:  # the API sometimes gives an end in 1970-1972
+        log.warning(
+            "sitting %d, %s, statement %d: end %s before start, stored as unknown",
+            s.sitting,
+            s.date,
+            s.num,
+            ended_at,
+        )
+        ended_at = None
     conn.execute(
         "INSERT INTO statement (term, sitting, day, num, speaker_label, speaker_name, speaker_function,"
         " mp_id, rapporteur, secretary, unspoken, started_at, ended_at, agenda_number, agenda_title,"
@@ -178,8 +188,8 @@ def _store_statement(conn: Conn, entry: dict[str, JSON], s: Statement) -> None:
             entry.get("rapporteur") is True,
             entry.get("secretary") is True,
             entry.get("unspoken") is True,
-            local_time(entry, "startDateTime"),
-            local_time(entry, "endDateTime"),
+            started_at,
+            ended_at,
             agenda.number if agenda else None,
             agenda.title if agenda else None,
             agenda.prints if agenda else [],

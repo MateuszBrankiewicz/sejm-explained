@@ -117,7 +117,12 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     settings = Settings()
-    with SejmClient.from_settings(settings) as client:
+    try:
+        client = SejmClient.from_settings(settings)
+    except ValueError as e:  # e.g. no contact address
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    with client:
         failed = (
             _run_term(client, settings.term)
             if args.all

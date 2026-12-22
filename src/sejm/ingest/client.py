@@ -6,11 +6,16 @@ of the answers: rules such as "transcript not published yet" are passed in as ke
 
 import contextlib
 import json
+import math
 import os
+import re
 import tempfile
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from enum import Enum, auto
+from importlib.metadata import version
 from pathlib import Path
 from types import TracebackType
 from typing import Literal, Self
@@ -19,6 +24,10 @@ import httpx
 
 from sejm.config import Settings
 from sejm.jsontypes import JSON
+
+REPO_URL = "https://github.com/MateuszBrankiewicz/sejm-explained"
+# No spaces, brackets or semicolons: the address goes into a comment of the User-Agent header.
+_EMAIL = re.compile(r"[^@\s()<>;]+@[^@\s()<>;]+")
 
 
 class ApiError(RuntimeError):
@@ -37,6 +46,7 @@ class SejmClient:
         backoff_s: float = 1.0,
         min_interval_s: float = 1.0,
         max_wait_s: float = 60.0,
+        user_agent: str | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -49,10 +59,12 @@ class SejmClient:
         self.backoff_s = backoff_s
         self.min_interval_s = min_interval_s
         self.max_wait_s = max_wait_s
+        self.user_agent = user_agent
         self._sleep = sleep
         self._clock = clock
         self._last_request: float | None = None
-        self._http = httpx.Client(transport=transport, timeout=timeout_s)
+        headers = {"User-Agent": user_agent} if user_agent else None
+        self._http = httpx.Client(transport=transport, timeout=timeout_s, headers=headers)
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Self:
@@ -61,6 +73,7 @@ class SejmClient:
             settings.raw_dir,
             timeout_s=settings.request_timeout_s,
             min_interval_s=1.0 / settings.requests_per_second,
+            user_agent=_user_agent(settings.contact_email),
         )
 
     # --- public API ---
@@ -141,11 +154,9 @@ class SejmClient:
         return response
 
     def _backoff_s(self, attempt: int, retry_after: float | None) -> float:
-        """Wait after failed attempt n: backoff_s * 2**(n-1), at least Retry-After, at most max_wait_s."""
-        wait = self.backoff_s * 2 ** (attempt - 1)
-        if retry_after is not None:
-            wait = max(wait, retry_after)
-        return min(wait, self.max_wait_s)
+        """Wait after failed attempt n: backoff_s * 2**(n-1) up to max_wait_s, or a longer Retry-After."""
+        wait = min(self.backoff_s * 2 ** (attempt - 1), self.max_wait_s)
+        return wait if retry_after is None else max(wait, retry_after)
 
     def _throttle(self) -> None:
         """Politeness limit: at least min_interval_s between the starts of network requests."""
@@ -166,6 +177,15 @@ class _Retryable(Exception):
         self.retry_after = retry_after
 
 
+def _user_agent(contact_email: str | None) -> str:
+    """The format the API rules ask for: https://api.sejm.gov.pl/sejm.html#rate_limit"""
+    if contact_email is None or not _EMAIL.fullmatch(contact_email):
+        raise ValueError(
+            "set SEJM_CONTACT_EMAIL in .env to a valid address: the Sejm API requires one in the User-Agent"
+        )
+    return f"sejm-explained/{version('sejm')} ({REPO_URL}; {contact_email})"
+
+
 def _normalize(path: str) -> str:
     path = path.strip("/")
     if "?" in path or "#" in path:
@@ -180,9 +200,16 @@ def _retry_after_s(response: httpx.Response) -> float | None:
     if value is None:
         return None
     try:
-        return max(0.0, float(value))
-    except ValueError:  # HTTP-date form: fall back to backoff
-        return None
+        seconds = float(value)
+    except ValueError:
+        try:
+            at = parsedate_to_datetime(value)
+        except ValueError:
+            return None
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=UTC)
+        seconds = (at - datetime.now(UTC)).total_seconds()
+    return max(0.0, seconds) if math.isfinite(seconds) else None
 
 
 class _Cache(Enum):

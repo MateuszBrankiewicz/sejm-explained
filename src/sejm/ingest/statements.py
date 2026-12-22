@@ -117,6 +117,10 @@ _STENO_NOTES = (
 _STENO_NOTE = re.compile(
     rf"(?:{'|'.join(map(re.escape, _STENO_NOTES))})\b"
 )  # whole words: "Gwar", not "Gwarancje"
+# The source sometimes loses the closing parenthesis at the end of a paragraph: "... Polskiej. (Oklaski".
+# Only a list of known notes counts, so words of the speaker after an unclosed "(" are never removed.
+_ANY_NOTE = rf"(?:{'|'.join(map(re.escape, _STENO_NOTES))})"
+_UNCLOSED_NOTE = re.compile(rf"\({_ANY_NOTE}(?:, {_ANY_NOTE})*$", re.I)
 _PUNCTUATION = (",", ".", ";", ":", "!", "?", "…")
 
 
@@ -173,6 +177,8 @@ def _join(left: str, right: str) -> str:
 
 
 def _split_interjections(text: str) -> tuple[str, list[tuple[str | None, str]]]:
+    if _UNCLOSED_NOTE.search(text):
+        text += ")"
     found: list[tuple[str | None, str]] = []
     out, pos = "", 0
     for start, end in _top_level_groups(text):

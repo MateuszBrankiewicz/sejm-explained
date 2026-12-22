@@ -11,7 +11,7 @@ Dokumenty: [PRD](docs/prd.md) · [Roadmapa](docs/roadmap.md) · [Wyniki spike'u 
 Wymagania: [uv](https://docs.astral.sh/uv/), Docker z Compose.
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # do pobierania danych ustaw SEJM_CONTACT_EMAIL (wymóg API Sejmu)
 make install
 make db-up      # Postgres 17 + pgvector na porcie 5433
 make check      # lint + typy + testy
