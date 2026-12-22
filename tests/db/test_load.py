@@ -10,7 +10,8 @@ Contract under test (sejm.db.load):
     - upserts sitting_day (day_number from the transcript header)
     - one row per listed statement with num > 0 (num 0, the day overview, is not stored)
     - list metadata: name, function, memberID (0 -> mp_id NULL), rapporteur, secretary, unspoken,
-      start/end time; API times have no zone and are Warsaw local time
+      start/end time; API times have no zone and are Warsaw local time; an end before the start
+      (the API sometimes says 1971) is stored as NULL with a warning
     - parser output: speaker label, agenda item (number may be NULL), agenda prints, segments
     - a statement is replaced as a whole: its old segments are removed
     - a statement that cannot be loaded (HTML missing from the cache, parse error, memberID not in
@@ -192,6 +193,21 @@ def test_times_are_warsaw_local_time(db: Conn, loaded: DayLoad) -> None:
     # 09:07:44 in Warsaw in November (CET, UTC+1)
     assert started == datetime(2026, 11, 18, 8, 7, 44, tzinfo=UTC)
     assert ended == datetime(2026, 11, 18, 8, 10, 5, tzinfo=UTC)
+
+
+def test_end_before_start_is_stored_as_unknown_end(db: Conn, raw_dir: Path) -> None:
+    path = raw_dir / DAY_DIR / "transcripts.json"
+    listing = json.loads(path.read_text(encoding="utf-8"))
+    entry = next(s for s in listing["statements"] if s["num"] == 2)
+    entry["endDateTime"] = "1971-06-08T14:06:40"  # real API answer: sitting 63, 2026-07-31, statement 69
+    path.write_text(json.dumps(listing), encoding="utf-8")
+    load_mps(db, 10, MPS)
+    load_sittings(db, 10, PROCEEDINGS)
+
+    result = load_day(db, raw_dir, 10, 69, DAY)
+
+    assert result.failed == {}
+    assert statement(db, 2, "started_at IS NOT NULL, ended_at") == (True, None)
 
 
 def test_unspoken_text_has_no_times(db: Conn, loaded: DayLoad) -> None:
