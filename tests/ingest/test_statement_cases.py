@@ -108,6 +108,20 @@ def test_content_starting_like_a_stenographer_note_stays(content: str) -> None:
     assert s.segments[0].interjections == []
 
 
+@pytest.mark.parametrize("note", ["Oklaski", "Oklaski, dzwonek"])
+def test_unclosed_stenographer_note_at_the_end_is_an_interjection(note: str) -> None:
+    s = parse_page(page(paras(f"To jest żenujące (Dzwonek) - to widowisko. ({note}")))
+    assert s.segments[0].paragraphs == ["To jest żenujące - to widowisko."]
+    assert [(i.speaker, i.text) for i in s.segments[0].interjections] == [(None, "Dzwonek"), (None, note)]
+
+
+@pytest.mark.parametrize("tail", ["(Oklaski Dziękuję bardzo.", "(Oklaskiwany", "(druk nr 12"])
+def test_unclosed_parenthesis_never_removes_speech(tail: str) -> None:
+    s = parse_page(page(paras(f"Mamy ustawę {tail}")))
+    assert s.segments[0].paragraphs == [f"Mamy ustawę {tail}"]
+    assert s.segments[0].interjections == []
+
+
 def test_footnote_with_bracket_inside_interjection() -> None:
     s = parse_page(page(paras("(Poseł Jan Kowalski: Art. 5<sup>a)</sup> jest zły.) Dalej.")))
     seg = s.segments[0]
