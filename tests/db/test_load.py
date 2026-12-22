@@ -16,13 +16,14 @@ Contract under test (sejm.db.load):
     - a statement is replaced as a whole: its old segments are removed
     - a statement that cannot be loaded (HTML missing from the cache, parse error, memberID not in
       the mp table) is skipped and recorded in failed {num: reason}; the rest of the day is loaded
-- load_cache(conn, raw_dir, term) -> CacheLoad(mps, sittings, days, votings, memberships, prints): MP.json
-  and proceedings.json, then every cached day that has transcripts.json, in date order (votings and
+- load_cache(conn, raw_dir, term) -> CacheLoad(mps, sittings, days, votings, memberships, prints, chunks):
+  MP.json and proceedings.json, then every cached day that has transcripts.json, in date order (votings and
   memberships: tests/db/test_votings.py; prints, None when prints.json is not cached:
-  tests/db/test_prints.py)
+  tests/db/test_prints.py; chunks: tests/db/test_chunks.py)
 - idempotence (roadmap M1): a second load of the same cache does not change the number of rows
 """
 
+import dataclasses
 import json
 import shutil
 from collections.abc import Iterator
@@ -302,6 +303,8 @@ def test_unparsable_statement_is_skipped(db: Conn, raw_dir: Path) -> None:
 
 
 def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: Path) -> None:
+    from sejm.db.chunks import ChunkLoad
+
     (raw_dir / "term10").mkdir(exist_ok=True)
     (raw_dir / "term10/MP.json").write_text(json.dumps(MPS), encoding="utf-8")
     (raw_dir / "term10/proceedings.json").write_text(json.dumps(PROCEEDINGS), encoding="utf-8")
@@ -309,6 +312,8 @@ def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: P
 
     result = load_cache(db, raw_dir, 10)
 
+    chunks = count(db, "chunk")
+    assert isinstance(chunks, int) and chunks > 0
     # no votings cached: each of the 6 active MPs gets one open period from the MP list snapshot
     assert result == CacheLoad(
         mps=6,
@@ -317,6 +322,10 @@ def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: P
         votings=[],
         memberships=6,
         prints=None,  # no prints.json in this cache
+        chunks=ChunkLoad(total=chunks, written=chunks, deleted=0),
     )
-    assert load_cache(db, raw_dir, 10) == result
+    # the second load gives the same, except that no chunk has to be written
+    assert load_cache(db, raw_dir, 10) == dataclasses.replace(
+        result, chunks=ChunkLoad(total=chunks, written=0, deleted=0)
+    )
     assert count(db, "statement") == 8

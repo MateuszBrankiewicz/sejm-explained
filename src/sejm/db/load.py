@@ -14,6 +14,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from sejm.config import Settings
+from sejm.db.chunks import ChunkLoad, rebuild_chunks
 from sejm.db.common import Conn, entries, int_field, local_time, read_json, sitting_exists, str_field
 from sejm.db.prints import PrintLoad, load_prints
 from sejm.db.votings import VotingLoad, current_clubs, load_votings, rebuild_memberships
@@ -38,6 +39,7 @@ class CacheLoad:
     votings: list[VotingLoad]
     memberships: int  # club periods after the rebuild
     prints: PrintLoad | None
+    chunks: ChunkLoad
 
 
 # --- MPs and sittings ---
@@ -243,8 +245,15 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
     else:
         log.warning("term %d: %s is missing, skipping prints", term, prints_path)
         prints = None
+    chunks = rebuild_chunks(conn, term)
     return CacheLoad(
-        mps=mps, sittings=sittings, days=days, votings=votings, memberships=memberships, prints=prints
+        mps=mps,
+        sittings=sittings,
+        days=days,
+        votings=votings,
+        memberships=memberships,
+        prints=prints,
+        chunks=chunks,
     )
 
 
@@ -267,7 +276,8 @@ def main() -> int:
     prints = result.prints.prints if result.prints is not None else 0
     print(
         f"{result.mps} MPs, {result.sittings} sittings, {len(result.days)} days, {statements} statements, "
-        f"{votings} votings, {prints} prints, {result.memberships} club periods, {failed} skipped"
+        f"{result.chunks.total} chunks, {votings} votings, {prints} prints, "
+        f"{result.memberships} club periods, {failed} skipped"
     )
     return 1 if failed else 0
 
