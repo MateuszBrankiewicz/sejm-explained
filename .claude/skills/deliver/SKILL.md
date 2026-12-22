@@ -1,5 +1,5 @@
 ---
-name: funkcja
+name: deliver
 description: Workflow for building a new feature in this project. Plan and stop for the user's approval, tests by a Claude subagent, code by Antigravity through T3 Code, then checks on real data, review and a PR. Use for every new feature ("nowa funkcja") or larger behaviour change, not for small fixes.
 ---
 
