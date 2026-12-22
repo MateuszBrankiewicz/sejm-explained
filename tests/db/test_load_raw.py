@@ -2,9 +2,11 @@
 
 Skipped when data/raw has no MP list or no cached day. The sittings are inserted by hand, because the
 proceedings list may be missing from the cache (the API did not serve it on 2026-12-19).
+The prints test is skipped when data/raw has no term10/prints.json.
 """
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -93,3 +95,40 @@ def test_cached_votings_load_completely_and_match_their_counts(
         (sitting,),
     ).fetchall()
     assert mismatched == []
+
+
+def test_cached_prints_load_completely_and_twice_the_same() -> None:
+    from sejm.db.prints import load_prints
+
+    path = RAW_DIR / "term10/prints.json"
+    if not path.exists():
+        pytest.skip("no data/raw/term10/prints.json")
+    listing: JSON = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(listing, list)
+    # every number of a top-level or additional print, cleaned of whitespace; the source repeats some
+    distinct: set[str] = set()
+    for entry in listing:
+        assert isinstance(entry, dict)
+        children = entry.get("additionalPrints") or []
+        assert isinstance(children, list)
+        for item in [entry, *children]:
+            assert isinstance(item, dict)
+            number = item["number"]
+            assert isinstance(number, str)
+            distinct.add(re.sub(r"\s+", "", number))
+
+    with temp_database() as url:
+        apply_migrations(url, MIGRATIONS_DIR)
+        with psycopg.connect(url) as db:
+            first = load_prints(db, 10, listing)
+            rows = db.execute("SELECT count(*) FROM print WHERE term = 10").fetchone()
+            second = load_prints(db, 10, listing)
+
+    assert first.failed == []
+    assert first.added == len(distinct)
+    assert first.prints == len(distinct)
+    assert rows == (len(distinct),)
+    assert second.failed == []
+    assert (second.added, second.updated) == (0, 0)
+    assert second.prints == first.prints
+    assert second.duplicates == first.duplicates

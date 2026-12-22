@@ -60,8 +60,8 @@ Tydzień 1 — szkielet i format wypowiedzi
 Tydzień 2 — klient i pobieranie
 - [x] Klient API: timeout 60 s, 3 ponowne próby z rosnącym odstępem, 1–2 zapytania/s, zapis surowych odpowiedzi na dysk (`data/raw/...`), ponowne uruchomienie nie pobiera drugi raz tego samego.
 - [ ] Pobrać jedno posiedzenie od początku do końca, potem całą kadencję w tle (pomijać posiedzenia z przyszłą datą).
-- [ ] Posłowie, kluby, druki, głosowania (z wynikami imiennymi). ← posłowie i głosowania gotowe (`make fetch` pobiera głosowania posiedzenia, posiedzenie 69: 153 głosowania), zostały druki i pobranie wszystkich 72 posiedzeń (5814 głosowań).
-- [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie mówi, co się zmieniło (brak ETag), więc porównujemy sami.
+- [ ] Posłowie, kluby, druki, głosowania (z wynikami imiennymi). ← posłowie, głosowania i druki gotowe (`make fetch-prints`: 3790 druków i 2605 dodatkowych), zostało pobranie wszystkich 72 posiedzeń (5814 głosowań), trwa w tle (`make fetch-all`).
+- [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie mówi, co się zmieniło (brak ETag), więc porównujemy sami. ← druki gotowe (`make load` zapisuje tylko różnice).
 
 Tydzień 3 — schemat i raport
 - [x] Schemat tabel: `mp`, `club`, `mp_club_membership (mp, club, od, do)`, `sitting`, `statement`, `print (term, number)`, `voting`, `vote`. Migracje w czystym SQL (`make migrate`). Kolumny głosowań i druków sprawdzone na prawdziwych odpowiedziach API.

@@ -1,7 +1,7 @@
-"""Download one whole sitting, or the whole term, into the raw cache.
+"""Download one whole sitting, the prints, or the whole term into the raw cache.
 
-The contract is defined by tests/ingest/test_fetch.py and test_fetch_term.py.
-Run: python -m sejm.ingest.fetch SITTING, or python -m sejm.ingest.fetch --all
+The contract is defined by tests/ingest/test_fetch.py, test_fetch_term.py and test_prints.py.
+Run: python -m sejm.ingest.fetch SITTING | --prints | --all
 """
 
 import argparse
@@ -13,6 +13,7 @@ from datetime import date
 
 from sejm.config import Settings
 from sejm.ingest.client import ApiError, SejmClient
+from sejm.ingest.prints import fetch_prints
 from sejm.ingest.proceedings import SittingDay, days_to_fetch, transcripts_published
 from sejm.ingest.votings import VotingsFetch, fetch_votings
 from sejm.jsontypes import JSON
@@ -108,11 +109,12 @@ def _statement_nums(listing: JSON, day: SittingDay) -> list[int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Download transcripts and votings into the raw cache: one sitting or the whole term."
+        description="Download transcripts, votings and prints into the raw cache."
     )
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("sitting", type=int, nargs="?", help="sitting (proceeding) number, e.g. 69")
-    what.add_argument("--all", action="store_true", help="every past sitting of the term, newest first")
+    what.add_argument("--all", action="store_true", help="prints and every past sitting, newest first")
+    what.add_argument("--prints", action="store_true", help="the prints list of the term")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -123,20 +125,31 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 1
     with client:
-        failed = (
-            _run_term(client, settings.term)
-            if args.all
-            else _run_sitting(client, settings.term, args.sitting)
-        )
+        if args.all:
+            failed = _run_term(client, settings.term)
+        elif args.prints:
+            failed = _run_prints(client, settings.term)
+        else:
+            failed = _run_sitting(client, settings.term, args.sitting)
 
     for path in failed:
         print(f"  failed: {path}")
     return 1 if failed else 0
 
 
+def _run_prints(client: SejmClient, term: int) -> list[str]:
+    try:
+        count = fetch_prints(client, term)
+    except ApiError as e:
+        print(f"error (prints): {e}", file=sys.stderr)
+        return [f"term{term}/prints"]
+    print(f"prints: {count}", flush=True)
+    return []
+
+
 def _run_term(client: SejmClient, term: int) -> list[str]:
     logging.getLogger("httpx").setLevel(logging.WARNING)  # tens of thousands of requests: no line for each
-    failed: list[str] = []
+    failed = _run_prints(client, term)
     try:
         for transcripts, votings in fetch_term(client, term, date.today()):
             _print_transcripts(transcripts)

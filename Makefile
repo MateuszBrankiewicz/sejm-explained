@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all load test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints load test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -27,6 +27,9 @@ fetch:         ## Download one sitting (transcripts + votings) into data/raw (ma
 
 fetch-all:     ## Download every past sitting of the term (many hours; a rerun continues)
 	uv run python -m sejm.ingest.fetch --all
+
+fetch-prints:  ## Download the prints list of the term into data/raw
+	uv run python -m sejm.ingest.fetch --prints
 
 load:          ## Load data/raw into the database (after make migrate)
 	uv run python -m sejm.db.load

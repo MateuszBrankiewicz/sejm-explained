@@ -15,6 +15,7 @@ from psycopg.types.json import Jsonb
 
 from sejm.config import Settings
 from sejm.db.common import Conn, entries, int_field, local_time, read_json, sitting_exists, str_field
+from sejm.db.prints import PrintLoad, load_prints
 from sejm.db.votings import VotingLoad, current_clubs, load_votings, rebuild_memberships
 from sejm.ingest.statements import Statement, StatementParseError, parse_statement
 from sejm.jsontypes import JSON
@@ -36,6 +37,7 @@ class CacheLoad:
     days: list[DayLoad]
     votings: list[VotingLoad]
     memberships: int  # club periods after the rebuild
+    prints: PrintLoad | None
 
 
 # --- MPs and sittings ---
@@ -235,7 +237,15 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
     # The MP list is a snapshot of current clubs, taken when the file was downloaded.
     as_of = date.fromtimestamp((term_dir / "MP.json").stat().st_mtime)
     memberships = rebuild_memberships(conn, term, current_clubs(mps_json), as_of)
-    return CacheLoad(mps=mps, sittings=sittings, days=days, votings=votings, memberships=memberships)
+    prints_path = term_dir / "prints.json"
+    if prints_path.is_file():
+        prints: PrintLoad | None = load_prints(conn, term, read_json(prints_path))
+    else:
+        log.warning("term %d: %s is missing, skipping prints", term, prints_path)
+        prints = None
+    return CacheLoad(
+        mps=mps, sittings=sittings, days=days, votings=votings, memberships=memberships, prints=prints
+    )
 
 
 def main() -> int:
@@ -247,12 +257,17 @@ def main() -> int:
     except (OSError, ValueError, psycopg.Error) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    failed = sum(len(d.failed) for d in result.days) + sum(len(v.failed) for v in result.votings)
+    failed = (
+        sum(len(d.failed) for d in result.days)
+        + sum(len(v.failed) for v in result.votings)
+        + (len(result.prints.failed) if result.prints is not None else 0)
+    )
     statements = sum(d.statements for d in result.days)
     votings = sum(v.votings for v in result.votings)
+    prints = result.prints.prints if result.prints is not None else 0
     print(
         f"{result.mps} MPs, {result.sittings} sittings, {len(result.days)} days, {statements} statements, "
-        f"{votings} votings, {result.memberships} club periods, {failed} skipped"
+        f"{votings} votings, {prints} prints, {result.memberships} club periods, {failed} skipped"
     )
     return 1 if failed else 0
 
