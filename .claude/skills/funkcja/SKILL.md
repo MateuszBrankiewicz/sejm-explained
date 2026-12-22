@@ -1,44 +1,44 @@
 ---
 name: funkcja
-description: Tryb pracy nad nową funkcją w projekcie Sejm po ludzku. Plan i stop na zgodę użytkownika, testy pisze subagent Claude, kod pisze Antigravity przez T3 Code, potem kontrola na prawdziwych danych, recenzja i PR. Używaj przy każdej nowej funkcji lub większej zmianie zachowania, nie przy drobnych poprawkach.
+description: Workflow for building a new feature in this project. Plan and stop for the user's approval, tests by a Claude subagent, code by Antigravity through T3 Code, then checks on real data, review and a PR. Use for every new feature ("nowa funkcja") or larger behaviour change, not for small fixes.
 ---
 
-# Nowa funkcja: plan → zgoda → testy → kod → kontrola → recenzja → PR
+# New feature: plan → approval → tests → code → checks → review → PR
 
-Prowadzisz całość. Testy i kod piszą różne modele, a Ty sprawdzasz wynik sam, nie z raportów.
+You run the whole process. Different models write the tests and the code, and you verify the result yourself, not from their reports. Talk to the user in Polish.
 
 ## 1. Plan
-- Przeczytaj `docs/roadmap.md`, `docs/decyzje.md` i kod, którego funkcja dotyka.
-- Obejrzyj prawdziwe dane, zanim zapiszesz kontrakt: braki, powtórzenia, dziwne wartości, liczności. Zapytania do API Sejmu tylko przez `SejmClient.from_settings`, pojedyncze, z katalogiem roboczym w scratchpadzie. Limit 60 zapytań na minutę jest wspólny z usługą `sejm-fetch`.
-- Załóż gałąź `feat/<nazwa>` z aktualnego `origin/main`.
-- Zapisz w scratchpadzie plik planu po angielsku: fakty o danych, kontrakt (sygnatury, pola, reguły, błędy, kody wyjścia), poza zakresem.
-- Pokaż użytkownikowi krótki plan po polsku: co powstanie, co tracimy lub upraszczamy, jakie decyzje są do podjęcia.
+- Read `docs/roadmap.md`, `docs/decyzje.md` and the code the feature touches.
+- Look at real data before writing the contract: missing values, duplicates, odd values, counts. Query the Sejm API only through `SejmClient.from_settings`, with single requests and a raw dir in the scratchpad. The limit of 60 requests a minute is shared with the `sejm-fetch` service.
+- Create the branch `feat/<name>` from an up-to-date `origin/main`.
+- Write the plan file in the scratchpad, in English: facts about the data, the contract (signatures, fields, rules, errors, exit codes), what is out of scope.
+- Show the user a short plan in Polish: what will be built, what is lost or simplified, which decisions are open.
 
-**STOP. Zakończ turę i czekaj na wyraźne „ok” użytkownika.** Bez niego nie uruchamiaj testów, subagentów ani zleceń. Zmiana planu oznacza ponowne pokazanie go. Jedyny wyjątek: użytkownik w tym samym zleceniu napisał, żeby nie czekać.
+**STOP. End your turn and wait for the user's explicit "ok".** Until then, start no tests, subagents or delegated tasks. If the plan changes, show it again. The only exception: the user said in the same request not to wait.
 
-## 2. Testy (subagent Claude)
-- Narzędzie `Agent`, typ `builder`. W zleceniu: ścieżka planu, pliki wzorcowe, zmiany tylko w `tests/`, bez sieci, bez commitów, bez ruszania `data/raw` i usługi `sejm-fetch`.
-- Każda reguła kontraktu ma test, który padnie po jej złamaniu. Subagent dowodzi na roboczej implementacji poza repo, że testy da się spełnić.
-- Przeczytaj testy i zmiany w istniejących testach. Żadna asercja nie może być osłabiona. Potwierdź, że testy są czerwone z właściwego powodu.
-- Zapisz sumy kontrolne wszystkich plików w `tests/` (sha256, w scratchpadzie).
+## 2. Tests (Claude subagent)
+- Use the `Agent` tool, type `builder`. The brief contains: the plan's path, files to use as a pattern, changes only in `tests/`, no network, no commits, no touching `data/raw` or the `sejm-fetch` service.
+- Every rule of the contract has a test that fails when the rule is broken. The subagent proves the tests can pass with a throw-away implementation outside the repo.
+- Read the tests and the changes to existing tests. No assertion may be weakened. Confirm the tests are red for the right reason.
+- Save checksums of all files in `tests/` (sha256, in the scratchpad).
 
-## 3. Kod (Antigravity)
-- `orchestrator_capabilities`, potem `delegate_task`: `providerInstanceId: "antigravity"`, model `gemini-4-neon`, chyba że użytkownik wskaże inny. Gdy Antigravity jest niedostępne, powiedz o tym i zapytaj. Nie zmieniaj wykonawcy po cichu.
-- W zleceniu: ścieżka planu, testy, pliki wzorcowe, zamknięta lista plików do zmiany oraz zakazy: `tests/`, `.env`, `data/raw`, sieć, `make load`, nowe zależności, wyciszanie pyrighta, commity.
-- Gotowe, gdy przechodzi `make check` i `uv run pytest -m "not slow"`.
-- Nie odpytuj o stan. Zakończenie zlecenia samo budzi wątek.
+## 3. Code (Antigravity)
+- `orchestrator_capabilities`, then `delegate_task` with `providerInstanceId: "antigravity"` and model `gemini-4-neon`, unless the user names another. If Antigravity is unavailable, say so and ask. Never switch to another provider silently.
+- The brief contains: the plan's path, the tests, files to use as a pattern, a closed list of files to change, and what is forbidden: `tests/`, `.env`, `data/raw`, network, `make load`, new dependencies, silencing pyright, commits.
+- Done when `make check` and `uv run pytest -m "not slow"` pass.
+- Do not poll for status. The task's completion wakes the thread.
 
-## 4. Kontrola
-- Porównaj sumy kontrolne testów i przeczytaj cały diff.
-- Uruchom `make check`, `make test-all` i funkcję na prawdziwych danych. Ładowanie puść dwa razy: drugie nie może nic zmienić.
-- Podczas pobierania w tle ostatni dzień bywa niepełny. Sprawdź, czy pominięte rekordy to tylko on.
-- Większe błędy odeślij do Antigravity, najwyżej dwa razy, potem zapytaj użytkownika. Drobne popraw sam, najpierw test.
+## 4. Checks
+- Compare the test checksums and read the whole diff.
+- Run `make check`, `make test-all` and the feature on real data. Load twice: the second load must change nothing.
+- While a download runs in the background, its latest day may be incomplete. Check that skipped records come only from that day.
+- Send larger errors back to Antigravity, at most twice, then ask the user. Fix small ones yourself, test first.
 
-## 5. Recenzja
-- Agent `reviewer`: plan, diff i prawdziwe dane, prośba o konkretne scenariusze błędów.
-- Realne błędy popraw, zaczynając od testu. Uwagi zmieniające kontrakt opisz użytkownikowi jako decyzję.
+## 5. Review
+- `reviewer` agent: give it the plan, the diff and the real data, and ask for concrete failure scenarios.
+- Fix real errors, starting with a test. Present findings that would change the contract to the user as a decision.
 
-## 6. Koniec
-- `docs/roadmap.md`, wpis w `docs/decyzje.md`, a przy błędzie działającego systemu także `FAILURE_ANALYSIS.md`.
-- Commity i PR do `main` (zgoda na plan je obejmuje). Merge robi użytkownik.
-- Raport: co działa, liczby z prawdziwych danych, co pominięto i co zostało do decyzji.
+## 6. Finish
+- Update `docs/roadmap.md` and add an entry to `docs/decyzje.md`; for an error in the working system also `FAILURE_ANALYSIS.md`. These documents are in Polish.
+- Commit and open a PR to `main` (approval of the plan covers both). The user merges.
+- Report: what works, numbers from real data, what was skipped, what is left to decide.

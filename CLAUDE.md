@@ -1,6 +1,6 @@
 # Sejm po ludzku
 
-- Nowa funkcja lub większa zmiana zachowania: zawsze skill `funkcja` (`.claude/skills/funkcja/SKILL.md`), także gdy użytkownik nie wpisze komendy. Po planie czekaj na jego „ok”.
-- Drobna poprawka, dokumentacja, pytanie: zrób od razu sam, bez zlecania. Błąd zaczyna się od testu, który go odtwarza.
-- Zasady projektu: `docs/roadmap.md` (sekcja „Zasady”). Komendy: `make help`.
-- Kod, komentarze, testy i commity po angielsku, dokumenty i rozmowa po polsku.
+- New feature or larger behaviour change: always use the `funkcja` skill (`.claude/skills/funkcja/SKILL.md`), even when the user does not type the command. After the plan, wait for the user's "ok".
+- Small fix, documentation or question: do it yourself right away, without delegating. A bug fix starts with a test that reproduces it.
+- Project rules: `docs/roadmap.md` (section "Zasady"). Commands: `make help`.
+- Code, comments, tests, commits and agent instructions are in English. Documents in `docs/` and conversation with the user are in Polish.
