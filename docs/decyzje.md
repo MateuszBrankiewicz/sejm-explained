@@ -31,3 +31,8 @@ Głosowanie, którego nie da się zapisać w całości (nieznany poseł, głos b
 ## 2026-12-22 — Zasady korzystania z API Sejmu
 [Regulamin API](https://api.sejm.gov.pl/sejm.html#rate_limit) dopuszcza 60 zapytań na minutę i wymaga nagłówka `User-Agent` z nazwą aplikacji i adresem kontaktowym. Dotąd wysyłaliśmy domyślny nagłówek biblioteki `httpx`. Teraz klient przedstawia się jako `sejm-explained/<wersja> (<repo>; <e-mail>)`, a adres pochodzi z `SEJM_CONTACT_EMAIL` w `.env`. Bez adresu pobieranie się nie zaczyna.
 Tempo to 0,9 zapytania na sekundę (54 na minutę), z małym zapasem do limitu. `Retry-After` po odpowiedzi 429 respektujemy w całości. Wcześniej skracaliśmy go do 60 s, a test `test_long_retry_after_is_capped` tego pilnował. Zmieniłem go świadomie na `test_long_retry_after_is_respected_in_full`: dłuższa przerwa jest lepsza niż blokada.
+
+## 2026-12-22 — Druki
+Jedno zapytanie `/prints` zwraca wszystkie druki kadencji razem z dodatkowymi (opinie, oceny skutków), więc pobieramy całą listę za każdym razem i porównujemy z bazą. Zapisujemy tylko nowe i zmienione wiersze. Druku, który zniknął z listy, nie usuwamy.
+Druki dodatkowe są osobnymi wierszami, żeby dało się szukać po ich tytułach. Z numerów usuwamy białe znaki („389 -001”), bo inaczej nie pasowałyby do odwołań.
+API nadało 13 numerów dwóm różnym dokumentom (stan na 2026-12-22). Klucz to `(kadencja, numer)`, więc zostaje dokument, którego załącznik ma nazwę zgodną z numerem, a gdy to nie rozstrzyga, ten z wcześniejszą datą zmiany. Pominięte 13 tytułów opinii trafia do logu `make load`. 7 z nich ma w nazwie pliku inny, wolny numer i dałoby się je odzyskać, ale wolę nie nadawać numerów, których API nie podaje: cytat musi się zgadzać ze źródłem.

@@ -9,6 +9,8 @@ Contract under test (sejm.ingest.fetch):
 - transcripts follow the rules of fetch_sitting, votings those of fetch_votings
 - ApiError on one sitting's votings list is recorded in VotingsFetch.failed and the term goes on
 - main(): SITTING or --all, exactly one of them; exit code 1 when anything failed
+- main --all also downloads the prints first (tests/ingest/test_prints.py); a failure there is a failed
+  path like any other
 """
 
 from datetime import date
@@ -23,10 +25,16 @@ from sejm.jsontypes import JSON
 
 from .test_fetch import PROCEEDINGS, TODAY, FakeApi, day_path, make_client, statement_list
 
+PRINTS = "term10/prints"
+
 
 def two_sittings() -> dict[str, JSON | int]:
     """Sittings 1 and 2 are past; 3 is in the future and 0 is the API's number for planned ones."""
     answers: dict[str, JSON | int] = {
+        PRINTS: [
+            {"number": "3138", "title": "Projekt ustawy"},
+            {"number": "3329", "title": "Projekt ustawy 2"},
+        ],
         PROCEEDINGS: [
             {"number": 1, "dates": ["2026-11-04"]},
             {"number": 2, "dates": ["2026-11-18"]},
@@ -109,7 +117,9 @@ def test_sitting_or_all_but_not_both(argv: list[str]) -> None:
     assert e.value.code == 2
 
 
-@pytest.mark.parametrize(("broken", "code"), [(None, 0), ("term10/votings/1/1", 1), (PROCEEDINGS, 1)])
+@pytest.mark.parametrize(
+    ("broken", "code"), [(None, 0), ("term10/votings/1/1", 1), (PROCEEDINGS, 1), (PRINTS, 1)]
+)
 def test_exit_code_of_all(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
