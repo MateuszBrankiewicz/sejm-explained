@@ -17,7 +17,7 @@ You run the whole process. Different models write the tests and the code, and yo
 **STOP. End your turn and wait for the user's explicit "ok".** Until then, start no tests, subagents or delegated tasks. If the plan changes, show it again. The only exception: the user said in the same request not to wait.
 
 ## 2. Tests (Claude subagent)
-- Use the `Agent` tool, type `builder`. The brief contains: the plan's path, files to use as a pattern, changes only in `tests/`, no network, no commits, no touching `data/raw` or the `sejm-fetch` service.
+- Use the `Agent` tool, type `builder`, always with `model: "opus"` (the default of `builder` is Sonnet, and the tests are the specification). The brief contains: the plan's path, files to use as a pattern, changes only in `tests/`, no network, no commits, no touching `data/raw` or the `sejm-fetch` service.
 - Every rule of the contract has a test that fails when the rule is broken. The subagent proves the tests can pass with a throw-away implementation outside the repo.
 - Read the tests and the changes to existing tests. No assertion may be weakened. Confirm the tests are red for the right reason.
 - Save checksums of all files in `tests/` (sha256, in the scratchpad).
