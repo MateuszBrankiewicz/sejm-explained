@@ -12,6 +12,7 @@ from datetime import date
 from sejm.config import Settings
 from sejm.ingest.client import ApiError, SejmClient
 from sejm.ingest.proceedings import SittingDay, days_to_fetch, transcripts_published
+from sejm.ingest.votings import fetch_votings
 from sejm.jsontypes import JSON
 
 log = logging.getLogger(__name__)
@@ -81,26 +82,38 @@ def _statement_nums(listing: JSON, day: SittingDay) -> list[int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Download one sitting into the raw cache.")
+    parser = argparse.ArgumentParser(
+        description="Download one sitting (transcripts and votings) into the raw cache."
+    )
     parser.add_argument("sitting", type=int, help="sitting (proceeding) number, e.g. 69")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     settings = Settings()
-    try:
-        with SejmClient.from_settings(settings) as client:
+    failed: list[str] = []
+    with SejmClient.from_settings(settings) as client:
+        # Independent: an outage of the proceedings list must not stop the votings, and the reverse.
+        try:
             result = fetch_sitting(client, settings.term, args.sitting, date.today())
-    except (ApiError, ValueError) as e:  # no traceback for an API outage or a wrong sitting number
-        print(f"error: {e}", file=sys.stderr)
-        return 1
+            print(
+                f"sitting {result.proceeding}: {len(result.days)} days, {result.statements} statements, "
+                f"{len(result.not_published)} days not published, {len(result.failed)} failed"
+            )
+            failed += result.failed
+        except (ApiError, ValueError) as e:  # no traceback for an API outage or a wrong sitting number
+            print(f"error (transcripts): {e}", file=sys.stderr)
+            failed.append("transcripts")
+        try:
+            votings = fetch_votings(client, settings.term, args.sitting)
+            print(f"sitting {votings.sitting}: {votings.votings} votings, {len(votings.failed)} failed")
+            failed += votings.failed
+        except ApiError as e:
+            print(f"error (votings): {e}", file=sys.stderr)
+            failed.append("votings")
 
-    print(
-        f"sitting {result.proceeding}: {len(result.days)} days, {result.statements} statements, "
-        f"{len(result.not_published)} days not published, {len(result.failed)} failed"
-    )
-    for path in result.failed:
+    for path in failed:
         print(f"  failed: {path}")
-    return 1 if result.failed else 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
