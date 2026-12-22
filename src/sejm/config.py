@@ -14,4 +14,5 @@ class Settings(BaseSettings):
     term: int = 10
     raw_dir: Path = Path("data/raw")
     request_timeout_s: float = Field(default=60.0, gt=0)
-    requests_per_second: float = Field(default=1.0, gt=0)
+    requests_per_second: float = Field(default=0.9, gt=0)  # the API allows 60 requests a minute
+    contact_email: str | None = None  # sent in the User-Agent; only the download needs it
