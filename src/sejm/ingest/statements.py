@@ -121,6 +121,9 @@ _STENO_NOTE = re.compile(
 # Only a list of known notes counts, so words of the speaker after an unclosed "(" are never removed.
 _ANY_NOTE = rf"(?:{'|'.join(map(re.escape, _STENO_NOTES))})"
 _UNCLOSED_NOTE = re.compile(rf"\({_ANY_NOTE}(?:, {_ANY_NOTE})*$", re.I)
+# The same loss after a heckle: "(Poseł Jan Kowalski: Nieprawda!". Only a whole paragraph with a single
+# sentence counts: after a second one it is not clear whose words they are.
+_UNCLOSED_HECKLE = re.compile(rf"\({_FUNCTIONS}\b[^:()]*:(?:(?![.!?…]\s)[^()])*")
 _PUNCTUATION = (",", ".", ";", ":", "!", "?", "…")
 
 
@@ -181,7 +184,7 @@ def _join(left: str, right: str) -> str:
 
 
 def _split_interjections(text: str) -> tuple[str, list[tuple[str | None, str]]]:
-    if _UNCLOSED_NOTE.search(text):
+    if _UNCLOSED_NOTE.search(text) or _UNCLOSED_HECKLE.fullmatch(text):
         text += ")"
     found: list[tuple[str | None, str]] = []
     out, pos = "", 0

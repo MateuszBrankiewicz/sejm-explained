@@ -122,6 +122,30 @@ def test_unclosed_parenthesis_never_removes_speech(tail: str) -> None:
     assert s.segments[0].interjections == []
 
 
+def test_unclosed_heckle_in_a_paragraph_of_its_own_is_an_interjection() -> None:
+    # sitting 48, 2025-12-19, statement 11
+    s = parse_page(page(paras("Pierwsze zdanie.", "(Poseł Paweł Szrot: Nieprawda.!", "Drugie zdanie.")))
+    seg = s.segments[0]
+    assert seg.paragraphs == ["Pierwsze zdanie.", "Drugie zdanie."]
+    assert [(i.speaker, i.text, i.paragraph) for i in seg.interjections] == [
+        ("Poseł Paweł Szrot", "Nieprawda.!", 0)
+    ]
+
+
+@pytest.mark.parametrize(
+    "paragraph",
+    [
+        "(Poseł Jan Kowalski: Nieprawda. Wracam do ustawy.",  # the speaker may be going on
+        "Mamy ustawę (Poseł Jan Kowalski: nie poparł jej",
+        "(Ustawa: ważna",
+    ],
+)
+def test_unclosed_heckle_never_removes_speech(paragraph: str) -> None:
+    s = parse_page(page(paras(paragraph)))
+    assert s.segments[0].paragraphs == [paragraph]
+    assert s.segments[0].interjections == []
+
+
 def test_footnote_with_bracket_inside_interjection() -> None:
     s = parse_page(page(paras("(Poseł Jan Kowalski: Art. 5<sup>a)</sup> jest zły.) Dalej.")))
     seg = s.segments[0]
