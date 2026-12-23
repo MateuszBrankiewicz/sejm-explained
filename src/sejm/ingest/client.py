@@ -96,15 +96,52 @@ class SejmClient:
         # Rejected answer: an earlier good copy (refresh=True) is better than e.g. {"statements": []}.
         return data if cached is _Cache.MISSING else cached
 
-    def get_html(self, path: str, refresh: bool = False) -> str:
+    def get_html(self, path: str, refresh: bool = False, check: Callable[[str], object] | None = None) -> str:
+        """check raises ValueError for a page that is not the expected one: it is neither saved nor reused."""
         path = _normalize(path)
         target = self.raw_dir / f"{path}.html"
-        if (cached := _read_cache(target, refresh)) is not None:
+        if (cached := _read_cache(target, refresh)) is not None and _problem(cached, check) is None:
             return cached
 
         text = self._fetch(path).text
+        if (problem := _problem(text, check)) is not None:
+            raise ApiError(f"GET {path}: unexpected page ({problem})")
         _write_atomic(target, text)
         return text
+
+    def get_list(self, path: str, page_size: int = 1000) -> list[JSON]:
+        """Download every page of a list (always fresh) and save the complete list in one cache file."""
+        path = _normalize(path)
+        if page_size <= 0:
+            raise ValueError(f"page_size must be > 0, got {page_size}")
+
+        items: list[JSON] = []
+        seen_nums: set[int] = set()
+        total: int | None = None
+        while total is None or len(items) < total:
+            response = self._fetch(path, params={"limit": page_size, "offset": len(items)})
+            page_total = _total_count(path, response)
+            if total is None:
+                total = page_total
+            try:
+                page: JSON = response.json()
+            except ValueError as e:
+                raise ApiError(f"GET {path}: answer is not valid JSON ({e})") from e
+            if not isinstance(page, list):
+                raise ApiError(f"GET {path}: expected a list, got {type(page).__name__}")
+            if not page:
+                raise ApiError(f"GET {path}: empty page at offset {len(items)} before total {total}")
+            for entry in page:
+                if isinstance(entry, dict):
+                    num = entry.get("num")
+                    if isinstance(num, int) and not isinstance(num, bool):
+                        if num in seen_nums:
+                            raise ApiError(f"GET {path}: duplicate num {num}")
+                        seen_nums.add(num)
+            items.extend(page)
+
+        _write_atomic(self.raw_dir / f"{path}.json", json.dumps(items, ensure_ascii=False))
+        return items
 
     def close(self) -> None:
         self._http.close()
@@ -122,26 +159,26 @@ class SejmClient:
 
     # --- network ---
 
-    def _fetch(self, path: str) -> httpx.Response:
+    def _fetch(self, path: str, params: dict[str, int] | None = None) -> httpx.Response:
         url = f"{self.base_url.rstrip('/')}/{path}"
         for attempt in range(1, self.retries + 1):
             try:
-                return self._attempt(path, url)
+                return self._attempt(path, url, params)
             except _Retryable as e:
                 self._pause(self._backoff_s(attempt, e.retry_after))
         try:
-            return self._attempt(path, url)
+            return self._attempt(path, url, params)
         except _Retryable as e:
             raise ApiError(f"GET {path} failed after {self.retries + 1} attempts: {e}") from e
 
-    def _attempt(self, path: str, url: str) -> httpx.Response:
+    def _attempt(self, path: str, url: str, params: dict[str, int] | None = None) -> httpx.Response:
         """One request: the response, ApiError for a final failure, _Retryable for a temporary one."""
         self._throttle()
         try:
-            response = self._http.get(url)
+            response = self._http.get(url, params=params)
         except httpx.TimeoutException as e:
             raise _Retryable(f"timeout ({type(e).__name__}: {e})") from e
-        except httpx.TransportError as e:
+        except httpx.RequestError as e:  # also a body that cannot be decompressed
             raise _Retryable(f"connection error ({type(e).__name__}: {e})") from e
 
         status = response.status_code
@@ -151,6 +188,8 @@ class SejmClient:
             raise _Retryable(f"HTTP {status}")
         if status >= 400:
             raise ApiError(f"GET {path}: HTTP {status}, not retried")
+        if status != 200:  # a redirect or an answer without content: nothing worth caching
+            raise ApiError(f"GET {path}: unexpected HTTP {status}, not retried")
         return response
 
     def _backoff_s(self, attempt: int, retry_after: float | None) -> float:
@@ -184,6 +223,25 @@ def _user_agent(contact_email: str | None) -> str:
             "set SEJM_CONTACT_EMAIL in .env to a valid address: the Sejm API requires one in the User-Agent"
         )
     return f"sejm-explained/{version('sejm')} ({REPO_URL}; {contact_email})"
+
+
+def _problem(text: str, check: Callable[[str], object] | None) -> ValueError | None:
+    if check is not None:
+        try:
+            check(text)
+        except ValueError as e:
+            return e
+    return None
+
+
+def _total_count(path: str, response: httpx.Response) -> int:
+    raw = response.headers.get("X-Total-Count")
+    if raw is None or not (raw.isascii() and raw.isdigit()):
+        raise ApiError(f"GET {path}: missing or invalid X-Total-Count {raw!r}")
+    total = int(raw)
+    if total <= 0:
+        raise ApiError(f"GET {path}: X-Total-Count must be > 0, got {total}")
+    return total
 
 
 def _normalize(path: str) -> str:

@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 from sejm.config import Settings
 from sejm.db.chunks import ChunkLoad, rebuild_chunks
 from sejm.db.common import Conn, entries, int_field, local_time, read_json, sitting_exists, str_field
+from sejm.db.interpellations import InterpellationLoad, load_interpellations
 from sejm.db.prints import PrintLoad, load_prints
 from sejm.db.votings import VotingLoad, current_clubs, load_votings, rebuild_memberships
 from sejm.ingest.statements import Statement, StatementParseError, parse_statement
@@ -39,6 +40,7 @@ class CacheLoad:
     votings: list[VotingLoad]
     memberships: int  # club periods after the rebuild
     prints: PrintLoad | None
+    interpellations: InterpellationLoad | None
     chunks: ChunkLoad
 
 
@@ -245,6 +247,12 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
     else:
         log.warning("term %d: %s is missing, skipping prints", term, prints_path)
         prints = None
+    interpellations_path = term_dir / "interpellations.json"
+    if interpellations_path.is_file():
+        interpellations: InterpellationLoad | None = load_interpellations(conn, raw_dir, term)
+    else:
+        log.warning("term %d: %s is missing, skipping interpellations", term, interpellations_path)
+        interpellations = None
     chunks = rebuild_chunks(conn, term)
     return CacheLoad(
         mps=mps,
@@ -253,6 +261,7 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
         votings=votings,
         memberships=memberships,
         prints=prints,
+        interpellations=interpellations,
         chunks=chunks,
     )
 
@@ -270,14 +279,16 @@ def main() -> int:
         sum(len(d.failed) for d in result.days)
         + sum(len(v.failed) for v in result.votings)
         + (len(result.prints.failed) if result.prints is not None else 0)
+        + (len(result.interpellations.failed) if result.interpellations is not None else 0)
     )
     statements = sum(d.statements for d in result.days)
     votings = sum(v.votings for v in result.votings)
     prints = result.prints.prints if result.prints is not None else 0
+    interpellations = result.interpellations.total if result.interpellations is not None else 0
     print(
         f"{result.mps} MPs, {result.sittings} sittings, {len(result.days)} days, {statements} statements, "
         f"{result.chunks.total} chunks, {votings} votings, {prints} prints, "
-        f"{result.memberships} club periods, {failed} skipped"
+        f"{interpellations} interpellations, {result.memberships} club periods, {failed} skipped"
     )
     return 1 if failed else 0
 

@@ -124,9 +124,9 @@ _UNCLOSED_NOTE = re.compile(rf"\({_ANY_NOTE}(?:, {_ANY_NOTE})*$", re.I)
 _PUNCTUATION = (",", ".", ";", ":", "!", "?", "…")
 
 
-def _render_script(m: re.Match[str]) -> str:
-    sup = m[1].lower() == "sup"
-    content = _WS.sub(" ", html_lib.unescape(_TAG.sub("", m[2]))).strip()
+def format_script(text: str, *, sup: bool) -> str:
+    """Format text from <sup> or <sub> as Unicode script when possible, otherwise ^{...} / _{...}."""
+    content = _WS.sub(" ", text).strip()
     if not content:
         return ""  # empty <sup> </sup> carries nothing
     compact = content.replace(" ", "")
@@ -134,6 +134,10 @@ def _render_script(m: re.Match[str]) -> str:
         return compact.translate(_SUP_MAP if sup else _SUB_MAP)
     content = content.translate(_SUP_BRACKETS if sup else _SUB_BRACKETS)
     return f"{'^' if sup else '_'}{{{content}}}"
+
+
+def _render_script(m: re.Match[str]) -> str:
+    return format_script(html_lib.unescape(_TAG.sub("", m[2])), sup=m[1].lower() == "sup")
 
 
 def _clean(fragment: str) -> str:

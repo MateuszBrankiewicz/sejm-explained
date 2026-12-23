@@ -13,6 +13,7 @@ from datetime import date
 
 from sejm.config import Settings
 from sejm.ingest.client import ApiError, SejmClient
+from sejm.ingest.interpellations import fetch_interpellations
 from sejm.ingest.prints import fetch_prints
 from sejm.ingest.proceedings import SittingDay, days_to_fetch, transcripts_published
 from sejm.ingest.votings import VotingsFetch, fetch_votings
@@ -115,6 +116,9 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("sitting", type=int, nargs="?", help="sitting (proceeding) number, e.g. 69")
     what.add_argument("--all", action="store_true", help="prints and every past sitting, newest first")
     what.add_argument("--prints", action="store_true", help="the prints list of the term")
+    what.add_argument(
+        "--interpellations", action="store_true", help="interpellations list and HTML bodies of the term"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -129,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
             failed = _run_term(client, settings.term)
         elif args.prints:
             failed = _run_prints(client, settings.term)
+        elif args.interpellations:
+            failed = _run_interpellations(client, settings.term)
         else:
             failed = _run_sitting(client, settings.term, args.sitting)
 
@@ -145,6 +151,21 @@ def _run_prints(client: SejmClient, term: int) -> list[str]:
         return [f"term{term}/prints"]
     print(f"prints: {count}", flush=True)
     return []
+
+
+def _run_interpellations(client: SejmClient, term: int) -> list[str]:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    try:
+        result = fetch_interpellations(client, term)
+    except ApiError as e:
+        print(f"error (interpellations): {e}", file=sys.stderr)
+        return [f"term{term}/interpellations"]
+    print(
+        f"interpellations: {result.listed}, {result.bodies} bodies, "
+        f"{result.replies} replies, {len(result.failed)} failed",
+        flush=True,
+    )
+    return result.failed
 
 
 def _run_term(client: SejmClient, term: int) -> list[str]:
