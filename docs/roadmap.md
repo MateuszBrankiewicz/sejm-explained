@@ -61,14 +61,14 @@ Tydzień 2 — klient i pobieranie
 - [x] Klient API: timeout 60 s, 3 ponowne próby z rosnącym odstępem, 1–2 zapytania/s, zapis surowych odpowiedzi na dysk (`data/raw/...`), ponowne uruchomienie nie pobiera drugi raz tego samego.
 - [ ] Pobrać jedno posiedzenie od początku do końca, potem całą kadencję w tle (pomijać posiedzenia z przyszłą datą).
 - [ ] Posłowie, kluby, druki, głosowania (z wynikami imiennymi). ← posłowie, głosowania i druki gotowe (`make fetch-prints`: 3790 druków i 2605 dodatkowych), zostało pobranie wszystkich 72 posiedzeń (5814 głosowań), trwa w tle (`make fetch-all`).
-- [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie mówi, co się zmieniło (brak ETag), więc porównujemy sami. ← druki gotowe (`make load` zapisuje tylko różnice).
+- [ ] Odświeżanie danych, które zmieniają się wstecz: listy druków (etapy), interpelacji (dochodzące odpowiedzi) i posłów (zmiany klubów) pobierane od nowa i porównywane z bazą, aktualizowane tylko różnice. API nie ma ETag, więc porównujemy sami. ← druki i interpelacje gotowe (`make load` zapisuje tylko różnice), zostali posłowie.
 
 Tydzień 3 — schemat i raport
 - [x] Schemat tabel: `mp`, `club`, `mp_club_membership (mp, club, od, do)`, `sitting`, `statement`, `print (term, number)`, `voting`, `vote`. Migracje w czystym SQL (`make migrate`). Kolumny głosowań i druków sprawdzone na prawdziwych odpowiedziach API.
 - [x] Przy wypowiedzi i głosie zapisywać klub z dnia wypowiedzi/głosowania, a nie obecny klub posła. HTML klubu nie podaje, więc historia jest odtwarzana z głosów i migawki listy posłów (`rebuild_memberships`, widok `statement_club`).
 - [x] Normalizacja: HTML → czysty tekst + metadane + link do źródła. Wczytywanie do bazy: `make load` (posłowie, posiedzenia, wypowiedzi z segmentami), idempotentne; dzień 2026-11-18 wczytany w całości (387 wypowiedzi).
 - [x] Dzielenie na fragmenty: segment do 1500 znaków = jeden fragment, dłuższe dzielone między zdaniami z zakładką ok. 200 znaków (rozmiar na razie „na oko”, mierzymy w M2). Tabela `chunk` i widok `chunk_source`, przebudowa w `make load` zapisuje tylko różnice.
-- [ ] Interpelacje: na razie tylko tekst z JSON-a; PDF-y odpowiedzi i filtr danych osobowych przesuwam na później (patrz „Odłożone”).
+- [ ] Interpelacje: lista, treść pytań i odpowiedzi w HTML; PDF-y odpowiedzi i filtr danych osobowych przesuwam na później (patrz „Odłożone”). ← kod gotowy (`make fetch-interpellations`, `make load`), lista wczytana (21 988). Zostało pobranie treści (ok. 25,7 tys. zapytań) po zakończeniu `make fetch-all`.
 - [ ] **Raport `docs/dane.md`:** ile wypowiedzi, rozkład długości, ilu mówców, ile pustych / dziwnych rekordów, przykłady problemów.
 
 **Gotowe, gdy:** `make ingest` odtwarza bazę z cache, `make test` jest zielony, raport ma liczby, 20 pytań jest w repo.
@@ -209,7 +209,8 @@ Można pominąć, jeśli goni czas: demo działa bez niego. Ale to najciekawsza 
 
 ## Odłożone (robić, jeśli zostanie czas)
 
-- Odpowiedzi na interpelacje z PDF-ów + filtr danych osobowych w załącznikach.
+- Odpowiedzi na interpelacje z PDF-ów (18 360 z 22 210, czyli 83%) + filtr danych osobowych w załącznikach.
+- Zapytania poselskie (4381, ten sam format co interpelacje) i interpelacje ponowne (przy 417 pozycjach).
 - Kadencja 9 (dane są, ale podwajają ingest i ewaluację).
 - Proces legislacyjny druku („na jakim etapie jest”) w pełnej wersji.
 - Komisje sejmowe.
