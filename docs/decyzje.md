@@ -52,3 +52,10 @@ Zapisanego tekstu nigdy nie kasuje brak pliku, plik uszkodzony ani pusta strona.
 Adresatów bierzemy z pola `to`, bo `recipientDetails` w 148 przypadkach ma inną zawartość. Klub autora to klub z dnia wpływu (widok `interpellation_author_club`). Fragmentów do wyszukiwania jeszcze nie ma, bo tabela `chunk` jest związana z wypowiedziami.
 Znane ograniczenia parsera: lista numerowana wewnątrz komórki tabeli traci numery, a punkt listy, który zaczyna się od razu tabelą lub podlistą, nie dostaje swojego numeru. W 61 sprawdzonych stronach nic takiego nie wystąpiło.
 Testy napisał Claude Opus, kod Gemini (Antigravity), poprawki po recenzji Claude Opus.
+
+## 2026-12-23 — Raport o danych
+`make report` tylko czyta bazę i wypisuje tabele w Markdownie. `docs/dane.md` piszę ręcznie: wklejam tabele i dodaję wnioski, żeby ponowne uruchomienie nie nadpisało mojego tekstu. Raport nie zawiera daty, więc te same dane dają ten sam tekst i widać, co się zmieniło po kolejnym pobraniu.
+Każdy dziwny rekord ma obok liczby pierwszy przykład (`posiedzenie/dzień/nr`), żeby dało się go od razu sprawdzić. Długość liczymy w znakach, bez wtrąceń z sali, ale ze słowami marszałka wewnątrz wypowiedzi (ok. 0,4% znaków).
+PRD wyklucza rankingi posłów. Tabela „Najczęściej zabierający głos” zostaje jako świadomy wyjątek: opisuje, z czyich wypowiedzi składa się zbiór, a nie ocenia aktywności. Liczy tylko wystąpienia wygłoszone (decyzja z 2026-12-06) i ma dopisek, czego nie mierzy.
+Po recenzji etykiety mówią dokładnie, co liczą. Trzy rzeczy warto pamiętać przy wnioskach: „wczytane dni” to nie wszystkie dni posiedzeń; osoby bez znanego klubu to głównie byli posłowie występujący jako ministrowie; dwoje obecnych posłów (Urszula Zielińska, Marcin Kulasek) ma część wypowiedzi bez identyfikatora w API, więc liczą się tam jako mówcy bez identyfikatora. Interpelacji jeszcze nie ma, dojdą po pobraniu ich treści.
+Testy napisał Claude Opus, kod Gemini (Antigravity).
