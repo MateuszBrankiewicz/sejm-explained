@@ -69,7 +69,7 @@ Tydzień 3 — schemat i raport
 - [x] Normalizacja: HTML → czysty tekst + metadane + link do źródła. Wczytywanie do bazy: `make load` (posłowie, posiedzenia, wypowiedzi z segmentami), idempotentne; dzień 2026-11-18 wczytany w całości (387 wypowiedzi).
 - [x] Dzielenie na fragmenty: segment do 1500 znaków = jeden fragment, dłuższe dzielone między zdaniami z zakładką ok. 200 znaków (rozmiar na razie „na oko”, mierzymy w M2). Tabela `chunk` i widok `chunk_source`, przebudowa w `make load` zapisuje tylko różnice.
 - [ ] Interpelacje: lista, treść pytań i odpowiedzi w HTML; PDF-y odpowiedzi i filtr danych osobowych przesuwam na później (patrz „Odłożone”). ← kod gotowy (`make fetch-interpellations`, `make load`), lista wczytana (21 988). Zostało pobranie treści (ok. 25,7 tys. zapytań) po zakończeniu `make fetch-all`.
-- [ ] **Raport `docs/dane.md`:** ile wypowiedzi, rozkład długości, ilu mówców, ile pustych / dziwnych rekordów, przykłady problemów.
+- [ ] **Raport `docs/dane.md`:** ile wypowiedzi, rozkład długości, ilu mówców, ile pustych / dziwnych rekordów, przykłady problemów. ← liczby daje `make report` (tabele w Markdownie, bez interpelacji), zostało uruchomienie na pełnych danych i wnioski.
 
 **Gotowe, gdy:** `make ingest` odtwarza bazę z cache, `make test` jest zielony, raport ma liczby, 20 pytań jest w repo.
 
