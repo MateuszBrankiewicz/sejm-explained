@@ -9,8 +9,8 @@ Contract under test (sejm.ingest.fetch):
 - transcripts follow the rules of fetch_sitting, votings those of fetch_votings
 - ApiError on one sitting's votings list is recorded in VotingsFetch.failed and the term goes on
 - main(): SITTING or --all, exactly one of them; exit code 1 when anything failed
-- main --all also downloads the prints first (tests/ingest/test_prints.py); a failure there is a failed
-  path like any other
+- main --all also downloads the prints first (tests/ingest/test_prints.py), then the MPs and clubs
+  (tests/ingest/test_mps.py); a failure there is a failed path like any other
 """
 
 from datetime import date
@@ -26,6 +26,8 @@ from sejm.jsontypes import JSON
 from .test_fetch import PROCEEDINGS, TODAY, FakeApi, day_path, make_client, statement_list
 
 PRINTS = "term10/prints"
+MPS = "term10/MP"
+CLUBS = "term10/clubs"
 
 
 def two_sittings() -> dict[str, JSON | int]:
@@ -35,6 +37,11 @@ def two_sittings() -> dict[str, JSON | int]:
             {"number": "3138", "title": "Projekt ustawy"},
             {"number": "3329", "title": "Projekt ustawy 2"},
         ],
+        MPS: [
+            {"id": 1, "firstLastName": "Jan Kowalski", "active": True, "club": "KO"},
+            {"id": 2, "firstLastName": "Anna Nowak", "active": False, "club": "PiS"},
+        ],
+        CLUBS: [{"id": "KO", "name": "Koalicja Obywatelska"}],
         PROCEEDINGS: [
             {"number": 1, "dates": ["2026-11-04"]},
             {"number": 2, "dates": ["2026-11-18"]},
@@ -118,7 +125,8 @@ def test_sitting_or_all_but_not_both(argv: list[str]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("broken", "code"), [(None, 0), ("term10/votings/1/1", 1), (PROCEEDINGS, 1), (PRINTS, 1)]
+    ("broken", "code"),
+    [(None, 0), ("term10/votings/1/1", 1), (PROCEEDINGS, 1), (PRINTS, 1), (MPS, 1), (CLUBS, 1)],
 )
 def test_exit_code_of_all(
     tmp_path: Path,

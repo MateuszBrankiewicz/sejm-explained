@@ -616,7 +616,7 @@ def test_load_cache_loads_the_prints(db: Conn, tmp_path: Path) -> None:
     result = load_cache(db, tmp_path, 10)
 
     assert result.prints == PrintLoad(prints=3, added=3, updated=0, duplicates=[], failed=[])
-    assert (result.mps, result.sittings) == (1, 1)
+    assert (result.mps.total, result.sittings) == (1, 1)
     assert numbers(db) == ["3138", "3138-001", "3329"]
 
 
@@ -638,7 +638,7 @@ def test_load_cache_without_prints_json_loads_the_rest_with_a_warning(
         result = load_cache(db, tmp_path, 10)
 
     assert result.prints is None
-    assert (result.mps, result.sittings) == (1, 1)
+    assert (result.mps.total, result.sittings) == (1, 1)
     assert any("prints" in message for message in warnings_of(caplog))
     assert table(db) == []
 

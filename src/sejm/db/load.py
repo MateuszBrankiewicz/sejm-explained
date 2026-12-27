@@ -1,7 +1,9 @@
-"""Load the raw cache (data/raw) into the database: MPs, sittings, statements with their segments.
+"""Load the raw cache (data/raw) into the database: MPs, clubs, sittings, statements, votings, prints.
 
-The contract is defined by tests/db/test_load.py. Run: python -m sejm.db.load (make load).
-Every function only upserts, so loading the same cache again changes nothing.
+The contract is defined by tests/db/test_load.py and tests/db/test_mps.py.
+Run: python -m sejm.db.load (make load).
+Loading the same cache again is idempotent; MPs, clubs, prints, interpellations, chunks and club
+memberships write only differences.
 """
 
 import logging
@@ -11,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 import psycopg
+from psycopg.rows import args_row
 from psycopg.types.json import Jsonb
 
 from sejm.config import Settings
@@ -20,9 +23,28 @@ from sejm.db.interpellations import InterpellationLoad, load_interpellations
 from sejm.db.prints import PrintLoad, load_prints
 from sejm.db.votings import VotingLoad, current_clubs, load_votings, rebuild_memberships
 from sejm.ingest.statements import Statement, StatementParseError, parse_statement
+from sejm.ingest.versions import read_versions
 from sejm.jsontypes import JSON
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class MpLoad:
+    total: int
+    added: int
+    updated: int
+
+
+@dataclass(frozen=True)
+class _MpRow:
+    id: int
+    first_name: str
+    last_name: str
+    full_name: str
+    active: bool
+    district_num: int | None
+    district_name: str | None
 
 
 @dataclass(frozen=True)
@@ -34,7 +56,7 @@ class DayLoad:
 
 @dataclass(frozen=True)
 class CacheLoad:
-    mps: int
+    mps: MpLoad
     sittings: int
     days: list[DayLoad]
     votings: list[VotingLoad]
@@ -44,49 +66,147 @@ class CacheLoad:
     chunks: ChunkLoad
 
 
-# --- MPs and sittings ---
+# --- MPs, clubs and sittings ---
 
 
-def load_mps(conn: Conn, term: int, mps_json: JSON) -> int:
-    """Upsert MPs from term{term}/MP; malformed entries are skipped with a warning."""
-    loaded = 0
-    for entry in entries(mps_json):
-        mp_id, first, last, full = (
-            int_field(entry, "id"),
-            str_field(entry, "firstName"),
-            str_field(entry, "lastName"),
-            str_field(entry, "firstLastName"),
-        )
-        active = entry.get("active")
-        if (
-            mp_id is None
-            or mp_id <= 0
-            or first is None
-            or last is None
-            or full is None
-            or not isinstance(active, bool)
-        ):
-            log.warning("term %d: skipping malformed MP entry %r", term, entry)
-            continue
-        conn.execute(
-            "INSERT INTO mp (term, id, first_name, last_name, full_name, active, district_num, district_name)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
-            " ON CONFLICT (term, id) DO UPDATE SET first_name = EXCLUDED.first_name,"
-            " last_name = EXCLUDED.last_name, full_name = EXCLUDED.full_name, active = EXCLUDED.active,"
-            " district_num = EXCLUDED.district_num, district_name = EXCLUDED.district_name",
-            (
-                term,
-                mp_id,
-                first,
-                last,
-                full,
-                active,
-                int_field(entry, "districtNum"),
-                str_field(entry, "districtName"),
-            ),
-        )
-        loaded += 1
-    return loaded
+def load_mps(conn: Conn, term: int, mps_json: JSON) -> MpLoad:
+    """Load MPs from term{term}/MP, writing only added and changed rows; missing MPs stay with a warning."""
+    parsed: dict[int, _MpRow] = {}
+    if not isinstance(mps_json, list):
+        log.warning("term %d: MP list is not a list (%s)", term, type(mps_json).__name__)
+    else:
+        for entry in mps_json:
+            row = _parse_mp(entry)
+            if row is None:
+                log.warning("term %d: skipping malformed MP entry %r", term, entry)
+                continue
+            parsed[row.id] = row
+
+    existing = _load_existing_mps(conn, term)
+    for missing_id in sorted(existing.keys() - parsed.keys()):
+        log.warning("term %d: MP %d is in the database but missing from the MP list", term, missing_id)
+    to_insert = [r for r in parsed.values() if r.id not in existing]
+    to_update = [r for r in parsed.values() if r.id in existing and existing[r.id] != r]
+
+    with conn.transaction(), conn.cursor() as cur:
+        if to_insert:
+            cur.executemany(
+                "INSERT INTO mp"
+                " (term, id, first_name, last_name, full_name, active, district_num, district_name)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                [
+                    (
+                        term,
+                        r.id,
+                        r.first_name,
+                        r.last_name,
+                        r.full_name,
+                        r.active,
+                        r.district_num,
+                        r.district_name,
+                    )
+                    for r in to_insert
+                ],
+            )
+        if to_update:
+            cur.executemany(
+                "UPDATE mp SET first_name = %s, last_name = %s, full_name = %s, active = %s,"
+                " district_num = %s, district_name = %s WHERE term = %s AND id = %s",
+                [
+                    (
+                        r.first_name,
+                        r.last_name,
+                        r.full_name,
+                        r.active,
+                        r.district_num,
+                        r.district_name,
+                        term,
+                        r.id,
+                    )
+                    for r in to_update
+                ],
+            )
+    return MpLoad(total=len(parsed), added=len(to_insert), updated=len(to_update))
+
+
+def _parse_mp(entry: JSON) -> _MpRow | None:
+    if not isinstance(entry, dict):
+        return None
+    mp_id = int_field(entry, "id")
+    first = str_field(entry, "firstName")
+    last = str_field(entry, "lastName")
+    full = str_field(entry, "firstLastName")
+    active = entry.get("active")
+    if (
+        mp_id is None
+        or mp_id <= 0
+        or first is None
+        or last is None
+        or full is None
+        or not isinstance(active, bool)
+    ):
+        return None
+    return _MpRow(
+        id=mp_id,
+        first_name=first,
+        last_name=last,
+        full_name=full,
+        active=active,
+        district_num=int_field(entry, "districtNum"),
+        district_name=str_field(entry, "districtName"),
+    )
+
+
+def _load_existing_mps(conn: Conn, term: int) -> dict[int, _MpRow]:
+    with conn.cursor(row_factory=args_row(_MpRow)) as cur:
+        rows = cur.execute(
+            "SELECT id, first_name, last_name, full_name, active, district_num, district_name"
+            " FROM mp WHERE term = %s",
+            (term,),
+        ).fetchall()
+    return {row.id: row for row in rows}
+
+
+def load_clubs(conn: Conn, term: int, clubs_json: JSON) -> int:
+    """Set club names from term{term}/clubs, writing only differences; never deletes or clears a name."""
+    parsed: dict[str, str] = {}
+    if not isinstance(clubs_json, list):
+        log.warning("term %d: clubs list is not a list (%s)", term, type(clubs_json).__name__)
+    else:
+        for entry in clubs_json:
+            if not isinstance(entry, dict):
+                log.warning("term %d: skipping malformed club entry %r", term, entry)
+                continue
+            club_id = str_field(entry, "id")
+            name = str_field(entry, "name")
+            if not club_id or not name:
+                log.warning("term %d: skipping malformed club entry %r", term, entry)
+                continue
+            parsed[club_id] = name
+
+    existing = _load_existing_clubs(conn, term)
+    to_insert = [(term, club_id, name) for club_id, name in parsed.items() if club_id not in existing]
+    to_update = [
+        (name, term, club_id)
+        for club_id, name in parsed.items()
+        if club_id in existing and existing[club_id] != name
+    ]
+
+    with conn.transaction(), conn.cursor() as cur:
+        if to_insert:
+            cur.executemany("INSERT INTO club (term, id, name) VALUES (%s, %s, %s)", to_insert)
+        if to_update:
+            cur.executemany("UPDATE club SET name = %s WHERE term = %s AND id = %s", to_update)
+    return len(parsed)
+
+
+def _club_row(club_id: str, name: str | None) -> tuple[str, str | None]:
+    return club_id, name
+
+
+def _load_existing_clubs(conn: Conn, term: int) -> dict[str, str | None]:
+    with conn.cursor(row_factory=args_row(_club_row)) as cur:
+        return dict(cur.execute("SELECT id, name FROM club WHERE term = %s", (term,)).fetchall())
 
 
 def load_sittings(conn: Conn, term: int, proceedings_json: JSON) -> int:
@@ -224,10 +344,15 @@ def _store_statement(conn: Conn, entry: dict[str, JSON], s: Statement) -> None:
 
 
 def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
-    """MPs, sittings, every cached day and sitting's votings, then the club history is rebuilt."""
+    """Load MPs, clubs, sittings, cached days, votings, prints and interpellations, then rebuild history."""
     term_dir = raw_dir / f"term{term}"
     mps_json = read_json(term_dir / "MP.json")
     mps = load_mps(conn, term, mps_json)
+    clubs_path = term_dir / "clubs.json"
+    if clubs_path.is_file():
+        load_clubs(conn, term, read_json(clubs_path))
+    else:
+        log.warning("term %d: %s is missing, skipping club names", term, clubs_path)
     sittings = load_sittings(conn, term, read_json(term_dir / "proceedings.json"))
     cached = sorted(
         (date.fromisoformat(p.parent.name), int(p.parent.parent.name))
@@ -238,9 +363,10 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
         int(p.name) for p in term_dir.glob("votings/*") if p.is_dir() and p.name.isdigit()
     )
     votings = [load_votings(conn, raw_dir, term, sitting) for sitting in voting_sittings]
-    # The MP list is a snapshot of current clubs, taken when the file was downloaded.
+    # Earlier dated versions plus MP.json (at its modification date) give the snapshot observations.
+    earlier = [(day, current_clubs(data)) for day, data in read_versions(raw_dir, term, "MP")]
     as_of = date.fromtimestamp((term_dir / "MP.json").stat().st_mtime)
-    memberships = rebuild_memberships(conn, term, current_clubs(mps_json), as_of)
+    memberships = rebuild_memberships(conn, term, current_clubs(mps_json), as_of, earlier)
     prints_path = term_dir / "prints.json"
     if prints_path.is_file():
         prints: PrintLoad | None = load_prints(conn, term, read_json(prints_path))
@@ -286,7 +412,8 @@ def main() -> int:
     prints = result.prints.prints if result.prints is not None else 0
     interpellations = result.interpellations.total if result.interpellations is not None else 0
     print(
-        f"{result.mps} MPs, {result.sittings} sittings, {len(result.days)} days, {statements} statements, "
+        f"{result.mps.total} MPs ({result.mps.added} added, {result.mps.updated} updated), "
+        f"{result.sittings} sittings, {len(result.days)} days, {statements} statements, "
         f"{result.chunks.total} chunks, {votings} votings, {prints} prints, "
         f"{interpellations} interpellations, {result.memberships} club periods, {failed} skipped"
     )

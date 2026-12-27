@@ -1,7 +1,7 @@
 """Loading the raw cache (data/raw) into the database. Real statement fixtures, throw-away database.
 
 Contract under test (sejm.db.load):
-- load_mps(conn, term, mps_json) -> int: upserts rows from term{term}/MP; returns the number upserted
+- load_mps(conn, term, mps_json) -> MpLoad: upserts rows from term{term}/MP (tests/db/test_mps.py)
 - load_sittings(conn, term, proceedings_json) -> int: upserts sitting rows (number > 0) from
   term{term}/proceedings; entries without an int number > 0 are skipped with a warning
 - load_day(conn, raw_dir, term, sitting, day) -> DayLoad(day, statements, failed)
@@ -18,10 +18,11 @@ Contract under test (sejm.db.load):
       the mp table) is skipped and recorded in failed {num: reason}; the rest of the day is loaded
 - load_cache(conn, raw_dir, term) -> CacheLoad(mps, sittings, days, votings, memberships, prints,
   interpellations, chunks):
-  MP.json and proceedings.json, then every cached day that has transcripts.json, in date order (votings and
-  memberships: tests/db/test_votings.py; prints, None when prints.json is not cached:
-  tests/db/test_prints.py; interpellations, None when interpellations.json is not cached:
-  tests/db/test_interpellations.py; chunks: tests/db/test_chunks.py)
+  MP.json, clubs.json and proceedings.json, then every cached day that has transcripts.json, in date order
+  (MPs and clubs: tests/db/test_mps.py; votings: tests/db/test_votings.py; memberships:
+  tests/db/test_memberships.py; prints, None when prints.json is not cached: tests/db/test_prints.py;
+  interpellations, None when interpellations.json is not cached: tests/db/test_interpellations.py;
+  chunks: tests/db/test_chunks.py)
 - idempotence (roadmap M1): a second load of the same cache does not change the number of rows
 """
 
@@ -35,7 +36,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from sejm.db.load import CacheLoad, DayLoad, load_cache, load_day, load_mps, load_sittings
+from sejm.db.load import CacheLoad, DayLoad, MpLoad, load_cache, load_day, load_mps, load_sittings
 from sejm.db.migrate import MIGRATIONS_DIR, apply_migrations
 from sejm.jsontypes import JSON
 
@@ -140,7 +141,7 @@ def statement(db: Conn, num: int, columns: str) -> tuple[object, ...]:
 
 
 def test_mps_are_upserted(db: Conn) -> None:
-    assert load_mps(db, 10, MPS) == 6
+    assert load_mps(db, 10, MPS) == MpLoad(total=6, added=6, updated=0)
     load_mps(db, 10, [mp(468, "Lidia", "Czechak", active=False)])  # mandate expired since
 
     assert count(db, "mp") == 6
@@ -318,7 +319,7 @@ def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: P
     assert isinstance(chunks, int) and chunks > 0
     # no votings cached: each of the 6 active MPs gets one open period from the MP list snapshot
     assert result == CacheLoad(
-        mps=6,
+        mps=MpLoad(total=6, added=6, updated=0),
         sittings=1,
         days=[DayLoad(day=DAY, statements=8, failed={})],
         votings=[],
@@ -327,8 +328,10 @@ def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: P
         interpellations=None,  # no interpellations.json either
         chunks=ChunkLoad(total=chunks, written=chunks, deleted=0),
     )
-    # the second load gives the same, except that no chunk has to be written
+    # the second load gives the same, except that no MP is new and no chunk has to be written
     assert load_cache(db, raw_dir, 10) == dataclasses.replace(
-        result, chunks=ChunkLoad(total=chunks, written=0, deleted=0)
+        result,
+        mps=MpLoad(total=6, added=0, updated=0),
+        chunks=ChunkLoad(total=chunks, written=0, deleted=0),
     )
     assert count(db, "statement") == 8

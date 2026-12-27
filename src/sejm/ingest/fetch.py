@@ -1,7 +1,7 @@
-"""Download one whole sitting, the prints, or the whole term into the raw cache.
+"""Download one sitting, prints, MPs and clubs, interpellations, or the whole term into the raw cache.
 
-The contract is defined by tests/ingest/test_fetch.py, test_fetch_term.py and test_prints.py.
-Run: python -m sejm.ingest.fetch SITTING | --prints | --all
+The contract is defined by tests/ingest/test_fetch.py, test_fetch_term.py, test_prints.py and test_mps.py.
+Run: python -m sejm.ingest.fetch SITTING | --prints | --mps | --interpellations | --all
 """
 
 import argparse
@@ -14,6 +14,7 @@ from datetime import date
 from sejm.config import Settings
 from sejm.ingest.client import ApiError, SejmClient
 from sejm.ingest.interpellations import fetch_interpellations
+from sejm.ingest.mps import fetch_mps
 from sejm.ingest.prints import fetch_prints
 from sejm.ingest.proceedings import SittingDay, days_to_fetch, transcripts_published
 from sejm.ingest.votings import VotingsFetch, fetch_votings
@@ -110,12 +111,15 @@ def _statement_nums(listing: JSON, day: SittingDay) -> list[int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Download transcripts, votings and prints into the raw cache."
+        description="Download transcripts, votings, prints, MPs and interpellations into the raw cache."
     )
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("sitting", type=int, nargs="?", help="sitting (proceeding) number, e.g. 69")
-    what.add_argument("--all", action="store_true", help="prints and every past sitting, newest first")
+    what.add_argument(
+        "--all", action="store_true", help="prints, MPs/clubs and every past sitting, newest first"
+    )
     what.add_argument("--prints", action="store_true", help="the prints list of the term")
+    what.add_argument("--mps", action="store_true", help="the MPs and clubs lists of the term")
     what.add_argument(
         "--interpellations", action="store_true", help="interpellations list and HTML bodies of the term"
     )
@@ -132,7 +136,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.all:
             failed = _run_term(client, settings.term)
         elif args.prints:
-            failed = _run_prints(client, settings.term)
+            failed = _run_prints(client, settings.term, date.today())
+        elif args.mps:
+            failed = _run_mps(client, settings.term, date.today())
         elif args.interpellations:
             failed = _run_interpellations(client, settings.term)
         else:
@@ -143,14 +149,25 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if failed else 0
 
 
-def _run_prints(client: SejmClient, term: int) -> list[str]:
+def _run_prints(client: SejmClient, term: int, today: date) -> list[str]:
     try:
-        count = fetch_prints(client, term)
+        count = fetch_prints(client, term, today)
     except ApiError as e:
         print(f"error (prints): {e}", file=sys.stderr)
         return [f"term{term}/prints"]
     print(f"prints: {count}", flush=True)
     return []
+
+
+def _run_mps(client: SejmClient, term: int, today: date) -> list[str]:
+    try:
+        result = fetch_mps(client, term, today)
+    except ApiError as e:
+        print(f"error (MPs): {e}", file=sys.stderr)
+        return [f"term{term}/MP"]
+    version = ", new version" if result.snapshot_saved else ""
+    print(f"MPs: {result.mps}, clubs: {result.clubs}{version}", flush=True)
+    return result.failed
 
 
 def _run_interpellations(client: SejmClient, term: int) -> list[str]:
@@ -170,9 +187,11 @@ def _run_interpellations(client: SejmClient, term: int) -> list[str]:
 
 def _run_term(client: SejmClient, term: int) -> list[str]:
     logging.getLogger("httpx").setLevel(logging.WARNING)  # tens of thousands of requests: no line for each
-    failed = _run_prints(client, term)
+    today = date.today()
+    failed = _run_prints(client, term, today)
+    failed += _run_mps(client, term, today)
     try:
-        for transcripts, votings in fetch_term(client, term, date.today()):
+        for transcripts, votings in fetch_term(client, term, today):
             _print_transcripts(transcripts)
             _print_votings(votings)
             failed += transcripts.failed + votings.failed

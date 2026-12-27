@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints fetch-interpellations load report test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints fetch-mps fetch-interpellations load report test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -30,6 +30,9 @@ fetch-all:     ## Download every past sitting of the term (many hours; a rerun c
 
 fetch-prints:  ## Download the prints list of the term into data/raw
 	uv run python -m sejm.ingest.fetch --prints
+
+fetch-mps:     ## Download the MPs and clubs lists of the term into data/raw
+	uv run python -m sejm.ingest.fetch --mps
 
 fetch-interpellations:  ## Download interpellations and their HTML bodies into data/raw
 	uv run python -m sejm.ingest.fetch --interpellations

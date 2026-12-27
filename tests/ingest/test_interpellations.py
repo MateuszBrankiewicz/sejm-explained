@@ -515,6 +515,7 @@ def test_option_downloads_only_the_interpellations(
     assert code == 0
     assert set(api.requested) == set(three())
     assert re.search(r"interpellations: 3\b", capsys.readouterr().out)
+    assert not (tmp_path / "term10/versions").exists()  # too big to keep a copy a day
 
 
 @pytest.mark.parametrize("broken", [LIST, body_path(2), reply_path(1, "BBB222")])
