@@ -12,7 +12,8 @@ Contract under test (migration 003_interpellation.sql, sejm.db.interpellations, 
     - total: interpellations of the list now in the database; added: new ones; updated: those with any
       change in their row, authors or replies, each counted once. Only differences are written
     - without_text: interpellations stored without paragraphs. A body that is not downloaded is no failure
-    - replies are written one by one, matched by their place (num, seq): only a changed reply is written
+    - replies are written one by one, matched by their key (a prolongation, which has none, by its content):
+      only a reply that changed or moved is written
       (what each change leaves in row_history: tests/db/test_row_history.py)
     - stored text is never replaced by NULL; the text of a reply follows its key, not its place in the list
       (a real answer is listed before the prolongations that came first)

@@ -4,7 +4,7 @@
 CREATE TABLE row_history (
     id         bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     table_name text        NOT NULL,
-    key        jsonb       NOT NULL,  -- primary key columns, e.g. {"term": 10, "id": 5}
+    key        jsonb       NOT NULL,  -- columns that identify the row, e.g. {"term": 10, "id": 5}
     operation  text        NOT NULL CHECK (operation IN ('UPDATE', 'DELETE')),
     old_row    jsonb       NOT NULL,  -- full row before the change, every column included
     changed_at timestamptz NOT NULL DEFAULT now()
@@ -12,7 +12,7 @@ CREATE TABLE row_history (
 
 CREATE INDEX row_history_table_key_idx ON row_history (table_name, key);
 
--- Generic trigger function: primary key column names come from trigger arguments (TG_ARGV).
+-- Generic trigger function: the names of the key columns come from trigger arguments (TG_ARGV).
 CREATE FUNCTION record_row_history() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -20,16 +20,18 @@ DECLARE
     next_row jsonb;
 BEGIN
     IF TG_OP = 'UPDATE' THEN
-        IF OLD IS NOT DISTINCT FROM NEW THEN
+        next_row := to_jsonb(NEW);
+        -- Skip an update that changes nothing or only seq, the place of a reply in the list:
+        -- each new answer moves the prolongations after it.
+        IF (prev_row - 'seq') = (next_row - 'seq') THEN
             RETURN NULL;
         END IF;
-        next_row := to_jsonb(NEW);
         -- Filling missing paragraphs (NULL -> text) as the only change is not recorded:
         -- interpellation and reply bodies are downloaded gradually after the list is loaded.
         IF prev_row ? 'paragraphs'
            AND prev_row -> 'paragraphs' = 'null'::jsonb
            AND next_row -> 'paragraphs' <> 'null'::jsonb
-           AND (prev_row - 'paragraphs') = (next_row - 'paragraphs')
+           AND (prev_row - '{paragraphs,seq}'::text[]) = (next_row - '{paragraphs,seq}'::text[])
         THEN
             RETURN NULL;
         END IF;
@@ -68,6 +70,7 @@ CREATE TRIGGER interpellation_row_history
     AFTER UPDATE OR DELETE ON interpellation
     FOR EACH ROW EXECUTE FUNCTION record_row_history('term', 'num');
 
+-- Not the primary key: seq may change, key does not. Prolongations have no key ({"key": null}).
 CREATE TRIGGER interpellation_reply_row_history
     AFTER UPDATE OR DELETE ON interpellation_reply
-    FOR EACH ROW EXECUTE FUNCTION record_row_history('term', 'num', 'seq');
+    FOR EACH ROW EXECUTE FUNCTION record_row_history('term', 'num', 'key');

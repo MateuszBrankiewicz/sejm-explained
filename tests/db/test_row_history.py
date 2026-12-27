@@ -2,21 +2,24 @@
 
 Contract under test (migration 004_row_history.sql, sejm.db.interpellations):
 - row_history(id, table_name, key, operation, old_row, changed_at): one row per changed or deleted row.
-  key: the primary key columns as an object; old_row: every column of the row before the change;
+  key: the columns that identify the row, as an object (the primary key; of a reply term, num and key, because
+  its seq is only its place in the list and may change); old_row: every column of the row before the change;
   operation: UPDATE or DELETE; changed_at: the time of the transaction
 - one trigger function, AFTER UPDATE OR DELETE FOR EACH ROW, on exactly TABLES; the key columns are the
   arguments of the trigger, so the function knows no table by name
 - not recorded: an INSERT; an UPDATE that changes nothing; in interpellation and interpellation_reply an
   UPDATE that only fills missing paragraphs (the text was downloaded later). Text that changes, disappears
-  or arrives together with another change is recorded
+  or arrives together with another change is recorded. A changed seq alone is not recorded either
 - when a key column changes, key and old_row have the old values; rows deleted by a cascade are recorded;
   a rolled back change is not
 - the migration applies to a database with rows and records nothing by itself
-- loading: the same data again adds nothing; each changed value adds one row. A reply is matched by its
-  place: the same key is an UPDATE (two prolongations, without keys, are the same), another key is a DELETE
-  of the old reply, a missing one is a DELETE, a new one is not recorded
+- loading: the same data again adds nothing; each changed row adds one row. A reply is matched by its key,
+  wherever it is in the list; a prolongation, which has no key, by its content, and those left on both sides
+  in their order. So DELETE means that the reply is gone from the interpellation; a new one, which moves the
+  others, is not recorded
 """
 
+import random
 import shutil
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
@@ -111,7 +114,7 @@ KEYS: dict[str, Values] = {
     "mp": {"term": 10, "id": 5},
     "print": {"term": 10, "number": "3138-A"},
     "interpellation": {"term": 10, "num": 8},
-    "interpellation_reply": {"term": 10, "num": 7, "seq": 0},
+    "interpellation_reply": {"term": 10, "num": 7, "key": "AAA111"},
 }
 CHANGES: dict[str, Values] = {
     "club": {"name": "Koalicja Obywatelska"},  # from NULL: only missing paragraphs are not recorded
@@ -370,8 +373,8 @@ def test_cascade_records_the_replies_too(db: Conn) -> None:
 
     assert sorted(history(db), key=str) == [  # nothing about the author
         ("interpellation", "DELETE", {"term": 10, "num": 7}),
-        ("interpellation_reply", "DELETE", {"term": 10, "num": 7, "seq": 0}),
-        ("interpellation_reply", "DELETE", {"term": 10, "num": 7, "seq": 1}),
+        ("interpellation_reply", "DELETE", {"term": 10, "num": 7, "key": "AAA111"}),
+        ("interpellation_reply", "DELETE", {"term": 10, "num": 7, "key": None}),
     ]
     replies = sorted(old_rows(db, "interpellation_reply"), key=lambda r: str(r["seq"]))
     assert replies == [SAMPLES["interpellation_reply"], second]
@@ -388,6 +391,27 @@ def test_insert_is_not_recorded(db: Conn) -> None:
 @pytest.mark.parametrize("table", TABLES)
 def test_update_that_changes_nothing_is_not_recorded(db: Conn, table: str) -> None:
     update(db, table, KEYS[table], SAMPLES[table])
+
+    assert history(db) == []
+
+
+def test_reply_that_only_moves_in_the_list_is_not_recorded(db: Conn) -> None:
+    update(db, "interpellation_reply", KEYS["interpellation_reply"], {"seq": 4})
+
+    assert history(db) == []
+
+
+def test_reply_that_moves_and_changes_is_recorded_with_its_old_place(db: Conn) -> None:
+    update(db, "interpellation_reply", KEYS["interpellation_reply"], {"seq": 4, "author": "Inny"})
+
+    assert history(db) == [("interpellation_reply", "UPDATE", KEYS["interpellation_reply"])]
+    assert old_rows(db, "interpellation_reply") == [SAMPLES["interpellation_reply"]]
+
+
+def test_reply_that_moves_and_gets_its_first_text_is_not_recorded(db: Conn) -> None:
+    key = add_without_text(db, "interpellation_reply")
+
+    update(db, "interpellation_reply", key, {"seq": 4, "paragraphs": ["Tekst"]})
 
     assert history(db) == []
 
@@ -416,12 +440,10 @@ def test_text_that_only_fills_a_gap_is_not_recorded(db: Conn, table: str) -> Non
 
 def add_without_text(db: Conn, table: str) -> Values:
     """Another row of the table without paragraphs; returns its key."""
-    column = "num" if table == "interpellation" else "seq"
-    other: Values = {column: 50, "paragraphs": None}
-    if table == "interpellation_reply":
-        other["key"] = "BBB222"
-    insert(db, table, SAMPLES[table] | other)
-    return KEYS[table] | {column: 50}
+    key = KEYS[table] | ({"num": 50} if table == "interpellation" else {"key": "BBB222"})
+    place = {"seq": 50} if table == "interpellation_reply" else {}
+    insert(db, table, SAMPLES[table] | key | place | {"paragraphs": None})
+    return key
 
 
 @pytest.mark.parametrize("table", WITH_TEXT)
@@ -460,7 +482,7 @@ OTHER_VALUES: dict[str, Values] = {
     ("table", "column"), [(table, column) for table, values in OTHER_VALUES.items() for column in values]
 )
 def test_no_other_column_can_change_unnoticed_with_the_text(db: Conn, table: str, column: str) -> None:
-    assert OTHER_VALUES[table].keys() == SAMPLES[table].keys() - KEYS[table].keys() - {"paragraphs"}
+    assert OTHER_VALUES[table].keys() == SAMPLES[table].keys() - {"term", "num", "seq", "paragraphs"}
     key = add_without_text(db, table)
 
     update(db, table, key, {"paragraphs": ["Tekst"], column: OTHER_VALUES[table][column]})
@@ -606,7 +628,7 @@ def test_corrected_texts_add_one_row_each(load_db: Conn, tmp_path: Path) -> None
 
     assert sorted(history(load_db), key=str) == [
         ("interpellation", "UPDATE", {"term": 10, "num": 7}),
-        ("interpellation_reply", "UPDATE", {"term": 10, "num": 7, "seq": 0}),
+        ("interpellation_reply", "UPDATE", {"term": 10, "num": 7, "key": "AAA111"}),
     ]
     assert [r["paragraphs"] for r in old_rows(load_db, "interpellation")] == [["Pytanie 7", "Czy?"]]
     assert [r["paragraphs"] for r in old_rows(load_db, "interpellation_reply")] == [["Odpowiedź A"]]
@@ -635,18 +657,19 @@ def test_changed_authors_add_nothing(load_db: Conn, tmp_path: Path) -> None:
         ([reply("AAA111"), reply("CCC333"), prolongation()], [("DELETE", 1, "BBB222")]),
         ([reply("AAA111"), reply("BBB222"), reply("CCC333")], [("DELETE", 2, None)]),
         ([reply("AAA111"), prolongation(), prolongation()], [("DELETE", 1, "BBB222")]),
+        ([reply("BBB222"), reply("AAA111"), prolongation()], []),
+        ([reply("CCC333"), reply("AAA111"), reply("BBB222"), prolongation()], []),
         (
-            [reply("BBB222"), reply("AAA111"), prolongation()],
-            [("DELETE", 0, "AAA111"), ("DELETE", 1, "BBB222")],
+            [reply("CCC333"), reply("AAA111"), reply("BBB222", **{"from": "Inny"}), prolongation()],
+            [("UPDATE", 1, "BBB222")],
         ),
         (
-            [reply("CCC333"), reply("AAA111"), reply("BBB222"), prolongation()],
-            [("DELETE", 0, "AAA111"), ("DELETE", 1, "BBB222"), ("DELETE", 2, None)],
+            [reply("AAA111"), reply("BBB222"), reply("CCC333"), prolongation("2026-03-21")],
+            [("UPDATE", 2, None)],
         ),
-        (
-            [reply("BBB222"), prolongation()],
-            [("DELETE", 0, "AAA111"), ("DELETE", 1, "BBB222"), ("DELETE", 2, None)],
-        ),
+        ([reply("AAA111"), reply("BBB222"), prolongation("2026-03-21"), prolongation()], []),
+        ([prolongation(), reply("BBB222")], [("DELETE", 0, "AAA111")]),
+        ([reply("BBB222"), prolongation()], [("DELETE", 0, "AAA111")]),
         ([], [("DELETE", 0, "AAA111"), ("DELETE", 1, "BBB222"), ("DELETE", 2, None)]),
     ],
     ids=[
@@ -659,11 +682,15 @@ def test_changed_authors_add_nothing(load_db: Conn, tmp_path: Path) -> None:
         "prolongation after an answer",
         "swapped",
         "shifted by a new one",
+        "shifted and changed",
+        "prolongation shifted and changed",
+        "second prolongation before the first",
+        "first removed and the others swapped",
         "first removed",
         "all removed",
     ],
 )
-def test_replies_are_recorded_by_their_place(
+def test_only_removed_and_changed_replies_are_recorded(
     load_db: Conn, tmp_path: Path, after: list[JSON], recorded: list[Row]
 ) -> None:
     write_body(tmp_path, 7, "Odpowiedź A", key="AAA111")
@@ -680,9 +707,85 @@ def test_replies_are_recorded_by_their_place(
     ).fetchall()
     texts: dict[object, object] = {"AAA111": ["Odpowiedź A"], "BBB222": ["Odpowiedź B"], None: None}
     assert found == [
-        ("interpellation_reply", {"term": 10, "num": 7, "seq": seq}, operation, seq, key, texts[key])
+        ("interpellation_reply", {"term": 10, "num": 7, "key": key}, operation, seq, key, texts[key])
         for operation, seq, key in recorded
     ]
+
+
+def test_shifted_reply_with_its_first_text_adds_nothing(load_db: Conn, tmp_path: Path) -> None:
+    write_list(tmp_path, interpellation(7, reply("AAA111"), prolongation()))
+    load_interpellations(load_db, tmp_path, 10)
+    write_list(tmp_path, interpellation(7, reply("BBB222"), reply("AAA111"), prolongation()))
+    write_body(tmp_path, 7, "Odpowiedź A", key="AAA111")
+
+    load_interpellations(load_db, tmp_path, 10)
+
+    assert history(load_db) == []
+
+
+def test_reply_moved_to_another_interpellation_is_recorded(load_db: Conn, tmp_path: Path) -> None:
+    write_list(tmp_path, interpellation(7, reply("AAA111")), interpellation(8))
+    load_interpellations(load_db, tmp_path, 10)
+    write_list(tmp_path, interpellation(7), interpellation(8, reply("AAA111")))
+
+    load_interpellations(load_db, tmp_path, 10)
+
+    assert history(load_db) == [("interpellation_reply", "DELETE", {"term": 10, "num": 7, "key": "AAA111"})]
+
+
+def expected_history(num: int, before: list[dict[str, JSON]], after: list[dict[str, JSON]]) -> list[Row]:
+    """(num, operation, key, author, receipt_date) of the replies that changed or are gone."""
+
+    def recorded(operation: str, old: dict[str, JSON]) -> Row:
+        return (num, operation, old.get("key"), old["from"], old["receiptDate"])
+
+    listed = {r["key"]: r for r in after if "key" in r}
+    found = [
+        recorded("UPDATE" if r["key"] in listed else "DELETE", r)
+        for r in before
+        if "key" in r and listed.get(r["key"]) != r
+    ]
+    left = [r for r in after if "key" not in r]
+    gone: list[dict[str, JSON]] = []
+    for old in (r for r in before if "key" not in r):
+        if old in left:
+            left.remove(old)
+        else:
+            gone.append(old)
+    return found + [recorded("UPDATE" if i < len(left) else "DELETE", old) for i, old in enumerate(gone)]
+
+
+def test_random_changes_of_the_lists(load_db: Conn, tmp_path: Path) -> None:
+    # Replies move, change, go and pass to the other interpellation, all at once: no old place or key may
+    # block a new one, and nothing is recorded except what changed or is gone.
+    rng = random.Random(7)
+    before: dict[int, list[dict[str, JSON]]] = {7: [], 8: []}
+    for _ in range(100):
+        answers = [reply(f"KEY{i}", **{"from": rng.choice(["A", "A", "B"])}) for i in range(6)]
+        pool = answers + [prolongation(f"2026-03-0{i}") for i in (1, 1, 2, 3, 4)]
+        chosen = rng.sample(pool, rng.randrange(len(pool) + 1))
+        middle = rng.randrange(len(chosen) + 1)
+        after = {7: chosen[:middle], 8: chosen[middle:]}
+        write_list(tmp_path, *(interpellation(num, *listed) for num, listed in after.items()))
+        load_db.execute("DELETE FROM row_history")
+
+        load_interpellations(load_db, tmp_path, 10)
+
+        stored = load_db.execute(
+            "SELECT num, seq, key, author, receipt_date::text FROM interpellation_reply ORDER BY num, seq"
+        ).fetchall()
+        assert stored == [
+            (num, seq, r.get("key"), r["from"], r["receiptDate"])
+            for num, listed in after.items()
+            for seq, r in enumerate(listed)
+        ]
+        found = load_db.execute(
+            "SELECT old_row -> 'num', operation, old_row -> 'key', old_row -> 'author',"
+            " old_row -> 'receipt_date' FROM row_history"
+        ).fetchall()
+        expected = [row for num in after for row in expected_history(num, before[num], after[num])]
+        assert sorted(found, key=str) == sorted(expected, key=str)
+        before = after
 
 
 def test_reply_changed_together_with_its_first_text_adds_one_row(load_db: Conn, tmp_path: Path) -> None:
@@ -693,7 +796,7 @@ def test_reply_changed_together_with_its_first_text_adds_one_row(load_db: Conn, 
 
     load_interpellations(load_db, tmp_path, 10)
 
-    assert history(load_db) == [("interpellation_reply", "UPDATE", {"term": 10, "num": 7, "seq": 0})]
+    assert history(load_db) == [("interpellation_reply", "UPDATE", {"term": 10, "num": 7, "key": "AAA111"})]
     assert old_values(load_db, "author", "paragraphs") == [("Minister Jan Nowak", None)]
 
 

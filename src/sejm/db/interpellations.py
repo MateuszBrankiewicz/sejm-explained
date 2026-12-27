@@ -5,7 +5,7 @@ The contract is defined by tests/db/test_interpellations.py.
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -16,6 +16,9 @@ from sejm.ingest.interpellations import InterpellationParseError, parse_body
 from sejm.jsontypes import JSON
 
 log = logging.getLogger(__name__)
+
+# Added to seq while replies change places; far above the longest list of replies.
+_PARKING = 10_000
 
 _SAFE_KEY = re.compile(r"^[^/\\?#\s]+$")
 
@@ -127,6 +130,7 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
         replies_to_update: list[
             tuple[str, date, datetime, bool, bool, list[str] | None, str | None, int, int, int]
         ] = []
+        replies_to_move: list[tuple[int, int, int, int]] = []
         replies_to_insert: list[
             tuple[
                 int,
@@ -179,6 +183,7 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
                 item.replies,
                 replies_to_delete,
                 replies_to_update,
+                replies_to_move,
                 replies_to_insert,
             )
 
@@ -229,7 +234,7 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
                     authors_to_insert,
                 )
             if replies_to_delete:
-                # All reply DELETEs run before any INSERT because (term, key) is unique across the whole term.
+                # All DELETEs run before any INSERT because (term, key) is unique across the whole term.
                 cur.executemany(
                     "DELETE FROM interpellation_reply WHERE term = %s AND num = %s AND seq = %s",
                     replies_to_delete,
@@ -240,6 +245,18 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
                     " prolongation = %s, only_attachment = %s, paragraphs = %s, source_url = %s"
                     " WHERE term = %s AND num = %s AND seq = %s",
                     replies_to_update,
+                )
+            if replies_to_move:
+                # In two steps, because the new place may still be taken by another reply that moves.
+                # After the content, so that only seq changes here, which row_history does not record.
+                cur.executemany(
+                    "UPDATE interpellation_reply SET seq = seq + %s"
+                    " WHERE term = %s AND num = %s AND seq = %s",
+                    [(_PARKING, term, num, old_seq) for _, term, num, old_seq in replies_to_move],
+                )
+                cur.executemany(
+                    "UPDATE interpellation_reply SET seq = %s WHERE term = %s AND num = %s AND seq = %s",
+                    [(seq, term, num, old_seq + _PARKING) for seq, term, num, old_seq in replies_to_move],
                 )
             if replies_to_insert:
                 cur.executemany(
@@ -290,6 +307,29 @@ def _without_key_conflicts(
         parsed = accepted
 
 
+def _match_replies(
+    prev: tuple[_ReplyRow, ...], curr: tuple[_ReplyRow, ...]
+) -> list[tuple[_ReplyRow, _ReplyRow]]:
+    """Pairs (stored, listed) of the same reply, wherever it is in the list.
+
+    The key decides. A prolongation has none: it is matched by its content, the rest in their order.
+    """
+    by_key = {rep.key: rep for rep in prev if rep.key is not None}
+    pairs = [(by_key[rep.key], rep) for rep in curr if rep.key in by_key]
+    unmatched_prev = [rep for rep in prev if rep.key is None]
+    unmatched_curr: list[_ReplyRow] = []
+    for new in curr:
+        if new.key is not None:
+            continue
+        old = next((rep for rep in unmatched_prev if replace(rep, seq=new.seq) == new), None)
+        if old is None:
+            unmatched_curr.append(new)
+        else:
+            unmatched_prev.remove(old)
+            pairs.append((old, new))
+    return pairs + list(zip(unmatched_prev, unmatched_curr, strict=False))
+
+
 def _diff_replies(
     term: int,
     num: int,
@@ -297,33 +337,26 @@ def _diff_replies(
     curr: tuple[_ReplyRow, ...],
     to_delete: list[tuple[int, int, int]],
     to_update: list[tuple[str, date, datetime, bool, bool, list[str] | None, str | None, int, int, int]],
+    to_move: list[tuple[int, int, int, int]],
     to_insert: list[
         tuple[int, int, int, str | None, str, date, datetime, bool, bool, list[str] | None, str | None]
     ],
 ) -> bool:
-    """Append row-level reply changes matched by seq; return whether anything changed."""
-    prev_by_seq = {rep.seq: rep for rep in prev}
-    curr_by_seq = {rep.seq: rep for rep in curr}
-    changed = False
-    for seq in sorted(prev_by_seq.keys() | curr_by_seq.keys()):
-        old = prev_by_seq.get(seq)
-        new = curr_by_seq.get(seq)
-        if old == new:
-            continue
-        changed = True
-        if old is None:
-            assert new is not None
-            to_insert.append(_reply_params(term, num, new))
-        elif new is None:
-            to_delete.append((term, num, seq))
-        elif old.key == new.key:
-            # Same key (or two prolongations with key NULL) at the same seq: update in place.
-            to_update.append(_reply_update_params(term, num, new))
-        else:
-            # Different key at this seq: delete and insert so swaps/shifts do not collide on (term, key).
-            to_delete.append((term, num, seq))
-            to_insert.append(_reply_params(term, num, new))
-    return changed
+    """Append the changes of single replies; return whether anything changed."""
+    if prev == curr:
+        return False
+    pairs = _match_replies(prev, curr)
+    for old, new in pairs:
+        in_old_place = replace(new, seq=old.seq)
+        if in_old_place != old:
+            to_update.append(_reply_update_params(term, num, in_old_place))
+        if new.seq != old.seq:
+            to_move.append((new.seq, term, num, old.seq))
+    kept = {old.seq for old, _ in pairs}
+    stored = {new.seq for _, new in pairs}
+    to_delete.extend((term, num, rep.seq) for rep in prev if rep.seq not in kept)
+    to_insert.extend(_reply_params(term, num, rep) for rep in curr if rep.seq not in stored)
+    return True
 
 
 def _reply_params(
