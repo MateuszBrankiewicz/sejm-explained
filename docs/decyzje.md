@@ -59,3 +59,6 @@ Każdy dziwny rekord ma obok liczby pierwszy przykład (`posiedzenie/dzień/nr`)
 PRD wyklucza rankingi posłów. Tabela „Najczęściej zabierający głos” zostaje jako świadomy wyjątek: opisuje, z czyich wypowiedzi składa się zbiór, a nie ocenia aktywności. Liczy tylko wystąpienia wygłoszone (decyzja z 2026-12-06) i ma dopisek, czego nie mierzy.
 Po recenzji etykiety mówią dokładnie, co liczą. Trzy rzeczy warto pamiętać przy wnioskach: „wczytane dni” to nie wszystkie dni posiedzeń; osoby bez znanego klubu to głównie byli posłowie występujący jako ministrowie; dwoje obecnych posłów (Urszula Zielińska, Marcin Kulasek) ma część wypowiedzi bez identyfikatora w API, więc liczą się tam jako mówcy bez identyfikatora. Interpelacji jeszcze nie ma, dojdą po pobraniu ich treści.
 Testy napisał Claude Opus, kod Gemini (Antigravity).
+
+## 2026-12-27 — Zła kadencja w nagłówku posiedzenia 11
+Wszystkie 719 stron posiedzenia 11 (8, 9 i 15 maja 2024) ma w nagłówku „11. kadencja” zamiast 10, więc parser odrzucał całe posiedzenie. Kadencji z nagłówka już nie porównujemy, bierzemy ją z adresu. Numer posiedzenia i data nadal muszą się zgadzać, a to wystarcza, żeby wykryć pomyloną stronę.
