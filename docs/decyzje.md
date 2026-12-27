@@ -65,3 +65,7 @@ Wszystkie 719 stron posiedzenia 11 (8, 9 i 15 maja 2024) ma w nagłówku „11. 
 
 ## 2026-12-27 — Wnioski w raporcie o danych
 Wnioski w `docs/dane.md` miałem pisać ręcznie. Tym razem przygotowały je trzy subagenty Claude (kompletność i głosowania, długość i fragmenty, mówcy i kluby) na podstawie zapytań do bazy, a ja je przeczytałem i zaakceptowałem.
+
+## 2026-12-27 — Resztki po parserze i brakujące druki w głosowaniach
+Test na pełnych danych wskazał 7 źle rozebranych stron. Okrzyk bez nawiasu zamykającego rozpoznajemy teraz także przy „Głos z sali” i wtedy, gdy po „...” zdanie biegnie dalej małą literą. Nagranie odtwarzane z mównicy może mieć kilka akapitów i jest jednym wtrąceniem, ale tylko przy słowach „odtwarza nagranie” i tylko gdy nawias naprawdę się zamyka. W innych przypadkach tekst zostaje przy mówcy, bo gorzej byłoby wyciąć jego słowa.
+Wzorzec numeru druku nie znał form „Druk” i „druków”, więc 44 głosowania miały za mało powiązanych druków (3 nie miały żadnego). Porównanie wyników przed zmianą i po niej na wszystkich stronach pokazało różnice tylko na 9 stronach i w tych 44 głosowaniach. Znane ograniczenie: zakresu „druków nr od 97 do 103” (jedno głosowanie) nadal nie czytamy.

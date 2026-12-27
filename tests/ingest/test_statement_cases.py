@@ -133,6 +133,72 @@ def test_unclosed_heckle_in_a_paragraph_of_its_own_is_an_interjection() -> None:
 
 
 @pytest.mark.parametrize(
+    ("paragraph", "speaker", "text"),
+    [
+        # sitting 12, 2024-05-23, statement 47
+        (
+            "(Głos z sali: Panie marszałku, może pan zareagować?",
+            None,
+            "Głos z sali: Panie marszałku, może pan zareagować?",
+        ),
+        # sitting 6, 2024-02-21, statement 53: "..." before a small letter does not end the sentence
+        (
+            "(Poseł Kamila Gasiuk-Pihowicz: Proces legislacyjny podlega... ocenę Biura Legislacyjnego.",
+            "Poseł Kamila Gasiuk-Pihowicz",
+            "Proces legislacyjny podlega... ocenę Biura Legislacyjnego.",
+        ),
+    ],
+)
+def test_other_unclosed_heckles_in_a_paragraph_of_their_own(
+    paragraph: str, speaker: str | None, text: str
+) -> None:
+    seg = parse_page(page(paras("Pierwsze zdanie.", paragraph, "Drugie zdanie."))).segments[0]
+    assert seg.paragraphs == ["Pierwsze zdanie.", "Drugie zdanie."]
+    assert [(i.speaker, i.text, i.paragraph) for i in seg.interjections] == [(speaker, text, 0)]
+
+
+def test_played_recording_over_several_paragraphs_is_one_interjection() -> None:
+    # sitting 30, 2025-03-05, statement 146
+    label = "Poseł Jan Kowalski odtwarza nagranie z telefonu"
+    seg = parse_page(
+        page(
+            paras(
+                "Proszę.",
+                f"({label}: Limit to 200 tys. zł. Chcemy 240.",
+                "Kiedy (dokładnie)?",
+                "Od stycznia...)",
+                "Dobrze.",
+            )
+        )
+    ).segments[0]
+    assert seg.paragraphs == ["Proszę.", "Dobrze."]
+    assert [(i.speaker, i.text, i.paragraph) for i in seg.interjections] == [
+        (label, "Limit to 200 tys. zł. Chcemy 240. Kiedy (dokładnie)? Od stycznia...", 0)
+    ]
+
+
+@pytest.mark.parametrize(
+    "paragraphs",
+    [
+        ("(Poseł Jan Kowalski odtwarza nagranie z telefonu: Raz. Dwa.", "Wracam do ustawy."),  # never closed
+        ("(Poseł Jan Kowalski odtwarza nagranie z telefonu: Raz. Dwa.", "Wracam (krótko) do ustawy."),
+        ("(Poseł Jan Kowalski odtwarza nagranie z telefonu: Raz. Dwa.", "Punkt a) i b) ustawy."),
+        ("(Poseł Jan Kowalski: Raz. Dwa.", "Wracam do ustawy...)"),  # not a recording
+    ],
+)
+def test_unclosed_recording_never_removes_speech(paragraphs: tuple[str, ...]) -> None:
+    seg = parse_page(page(paras(*paragraphs))).segments[0]
+    assert seg.paragraphs == list(paragraphs)
+    assert seg.interjections == []
+
+
+def test_unclosed_recording_does_not_swallow_the_next_speaker() -> None:
+    recording = "(Poseł Jan Kowalski odtwarza nagranie z telefonu: Raz. Dwa."
+    s = parse_page(page(paras(recording, "Marszałek:", "Dziękuję...)")))
+    assert [seg.paragraphs for seg in s.segments] == [[recording], ["Dziękuję...)"]]
+
+
+@pytest.mark.parametrize(
     "paragraph",
     [
         "(Poseł Jan Kowalski: Nieprawda. Wracam do ustawy.",  # the speaker may be going on
@@ -207,6 +273,8 @@ def test_html_entities_are_decoded() -> None:
         ("Uwaga<sup>uwaga {x}</sup> koniec.", "Uwaga^{uwaga ⁽x⁾} koniec."),
         ("Wzór x<sup>2</sup><sup>3</sup>.", "Wzór x²³."),
         ("Pusty<sup> </sup> indeks i <sub></sub> też.", "Pusty indeks i też."),
+        # sitting 18, 2024-09-26, statement 286: the only space between two words is inside the tag
+        ("7% światowej emisji<SUB> \n</SUB>tego CO<SUB>2</SUB>.", "7% światowej emisji tego CO₂."),
         ("Zwykły <b>pogrubiony</b> tekst.", "Zwykły pogrubiony tekst."),
     ],
 )

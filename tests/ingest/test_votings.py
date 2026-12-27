@@ -113,6 +113,18 @@ def test_print_numbers(text: str, numbers: list[str]) -> None:
     assert print_numbers(text) == numbers
 
 
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        ("Druk nr 930 - wniosek o skrócenie terminu, o którym mowa w art. 44 ust. 3", ["930"]),  # voting 25/4
+        ("Głosowanie proceduralne w sprawie druków nr 2730 i 2764", ["2730", "2764"]),
+        ("Głosowanie proceduralne dotyczące druków 2227 i 2228", ["2227", "2228"]),
+    ],
+)
+def test_print_numbers_in_other_forms_of_the_word(text: str, numbers: list[str]) -> None:
+    assert print_numbers(text) == numbers
+
+
 def test_print_numbers_does_not_take_other_numbers_near_a_print() -> None:
     # "Pkt. 8" and the year are not prints; neither is an article number after the print
     text = "Pkt. 8 Sprawozdanie z 2026 r. (druki nr 2884 i 3130), art. 44 ust. 3 regulaminu"

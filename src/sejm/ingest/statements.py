@@ -122,8 +122,13 @@ _STENO_NOTE = re.compile(
 _ANY_NOTE = rf"(?:{'|'.join(map(re.escape, _STENO_NOTES))})"
 _UNCLOSED_NOTE = re.compile(rf"\({_ANY_NOTE}(?:, {_ANY_NOTE})*$", re.I)
 # The same loss after a heckle: "(Poseł Jan Kowalski: Nieprawda!". Only a whole paragraph with a single
-# sentence counts: after a second one it is not clear whose words they are.
-_UNCLOSED_HECKLE = re.compile(rf"\({_FUNCTIONS}\b[^:()]*:(?:(?![.!?…]\s)[^()])*")
+# sentence counts: after a second one it is not clear whose words they are. A small letter after "..." or "."
+# means that the sentence goes on.
+_UNCLOSED_HECKLE = re.compile(
+    rf"\((?:{_FUNCTIONS}|Głosy? z sali)\b[^:()]*:(?:(?![.!?…]\s+[^a-ząćęłńóśźż\s])[^()])*"
+)
+# A recording played in the chamber can take several paragraphs; "(" opens in the first, ")" ends the last.
+_RECORDING = re.compile(rf"\({_FUNCTIONS}\b[^:()]*\bodtwarza nagranie\b[^:()]*:")
 _PUNCTUATION = (",", ".", ";", ":", "!", "?", "…")
 
 
@@ -140,7 +145,9 @@ def format_script(text: str, *, sup: bool) -> str:
 
 
 def _render_script(m: re.Match[str]) -> str:
-    return format_script(html_lib.unescape(_TAG.sub("", m[2])), sup=m[1].lower() == "sup")
+    text = html_lib.unescape(_TAG.sub("", m[2]))
+    # An empty tag can hold the only space between two words: "emisji<SUB> </SUB>tego".
+    return format_script(text, sup=m[1].lower() == "sup") or (" " if text else "")
 
 
 def _clean(fragment: str) -> str:
@@ -207,6 +214,27 @@ def _is_speaker_label(paragraph: str) -> bool:
     return len(paragraph) <= 200 and _SPEAKER_LABEL.fullmatch(paragraph) is not None
 
 
+def _join_recordings(paragraphs: list[str]) -> list[str]:
+    """Join the paragraphs of a played recording into one; a recording that is never closed stays as it is."""
+    joined: list[str] = []
+    i = 0
+    while i < len(paragraphs):
+        text, end = paragraphs[i], i + 1
+        if _RECORDING.match(text):
+            while (
+                not _top_level_groups(text)
+                and end < len(paragraphs)
+                and not _is_speaker_label(paragraphs[end])
+            ):
+                text = f"{text} {paragraphs[end]}"
+                end += 1
+            if _top_level_groups(text) != [(0, len(text))]:
+                text, end = paragraphs[i], i + 1
+        joined.append(text)
+        i = end
+    return joined
+
+
 def _body(doc: str, start: int) -> str:
     end = doc.find('<a class="przebieg"', start)
     if end == -1:
@@ -217,10 +245,7 @@ def _body(doc: str, start: int) -> str:
 def _segments(body: str, main_label: str) -> list[Segment]:
     segments: list[Segment] = []
     current = Segment(speaker_label=main_label, paragraphs=[], interjections=[])
-    for raw in _PARAGRAPH.findall(body):
-        paragraph = _clean(raw)
-        if not paragraph:
-            continue
+    for paragraph in _join_recordings([p for p in map(_clean, _PARAGRAPH.findall(body)) if p]):
         if _is_speaker_label(paragraph):
             if current.paragraphs or current.interjections:
                 segments.append(current)
