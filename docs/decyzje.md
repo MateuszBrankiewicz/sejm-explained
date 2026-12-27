@@ -76,3 +76,10 @@ Zmienia to regułę migawek z 2026-12-19. Migawką jest każda wersja listy pos�
 Posłowie, kluby i okresy zapisują tylko różnice. Na prawdziwych danych doszło 12 nazw klubów, a drugie wczytanie nie zapisało żadnego wiersza. Nazw 5 dawnych klubów API nie podaje.
 Znane ograniczenia: (1) jeśli głos zaprzeczy migawce, a dopiero kolejny ją potwierdzi, zmiana dostaje datę tego potwierdzającego głosu, więc data widoczna przed nim się przesuwa; (2) poseł, który całkiem zniknąłby z listy API, zostaje w bazie, ale nie będzie go w bazie odtworzonej od zera, a głosowania z jego udziałem zostaną tam pominięte.
 Testy napisał Claude Opus, kod Gemini (Antigravity), poprawki po recenzji Claude Opus.
+
+## 2026-12-27 — Historia zmian w bazie
+Gdy wczytywanie zmienia albo usuwa wiersz w tabelach `club`, `mp`, `print`, `interpellation` lub `interpellation_reply`, poprzednia treść trafia do tabeli `row_history` (tabela, klucz, rodzaj zmiany, cały stary wiersz, czas). Robi to wyzwalacz w bazie, a nie kod wczytywania, więc żaden zapis go nie ominie, także ręczny. Nowe wiersze nie zostawiają śladu.
+Wyjątek: pierwsze uzupełnienie treści interpelacji lub odpowiedzi nie jest zapisywane, jeśli nic innego się nie zmieniło. Inaczej pobranie ok. 25 tys. tekstów dałoby tyle samo pustych wpisów.
+Odpowiedzi na interpelacje były dotąd kasowane i wstawiane od nowa, gdy zmieniła się choć jedna. Teraz porównujemy je po miejscu na liście i kluczu, i zapisujemy tylko różnice.
+Znane ograniczenia: (1) API podaje odpowiedzi przed przedłużeniami terminu, więc nowa odpowiedź przesuwa przedłużenia o jedno miejsce i historia pokazuje ich usunięcie lub zmianę. `DELETE` odpowiedzi znaczy „zniknęła z tego miejsca listy”, a niekoniecznie „zniknęła ze źródła”; (2) nowa odpowiedź zwykle zmienia też `lastModified` interpelacji, więc zapisuje się również jej stary wiersz z całą treścią (ok. 4 KB); (3) historia istnieje tylko w tej bazie. Odtworzenie bazy z cache jej nie przywróci, w plikach zostają tylko wersje list posłów, klubów i druków.
+Testy napisał Claude Opus, kod Gemini (Antigravity), poprawki po recenzji Claude Opus.

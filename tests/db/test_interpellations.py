@@ -12,6 +12,8 @@ Contract under test (migration 003_interpellation.sql, sejm.db.interpellations, 
     - total: interpellations of the list now in the database; added: new ones; updated: those with any
       change in their row, authors or replies, each counted once. Only differences are written
     - without_text: interpellations stored without paragraphs. A body that is not downloaded is no failure
+    - replies are written one by one, matched by their place (num, seq): only a changed reply is written
+      (what each change leaves in row_history: tests/db/test_row_history.py)
     - stored text is never replaced by NULL; the text of a reply follows its key, not its place in the list
       (a real answer is listed before the prolongations that came first)
     - an unknown MP or a malformed entry: the interpellation is skipped as a whole, with a message in
@@ -941,6 +943,107 @@ def test_replies_can_change_places(db: Conn, tmp_path: Path) -> None:
 
     assert (result.updated, result.failed) == (1, [])
     assert replies(db, 7) == [(0, "BBB222", ["Odpowiedź B"]), (1, "AAA111", ["Odpowiedź A"])]
+
+
+# --- replies are written one by one ---
+
+
+def reply_versions(db: Conn, num: int) -> dict[object, Row]:
+    """Physical identity of each reply of an interpellation, by its seq."""
+    found = rows(db, "interpellation_reply", "num, seq, xmin::text, ctid::text", "num, seq")
+    return {r[1]: r[2:] for r in found if r[0] == num}
+
+
+@pytest.mark.parametrize(
+    ("after", "stored", "untouched"),
+    [
+        (
+            [reply("AAA111"), reply("BBB222", **{"from": "Inny"}), prolongation()],
+            ["AAA111", "BBB222", None],
+            {0, 2},
+        ),
+        ([reply("AAA111"), reply("BBB222"), prolongation("2026-03-21")], ["AAA111", "BBB222", None], {0, 1}),
+        (
+            [reply("AAA111"), reply("BBB222"), prolongation(), reply("CCC333")],
+            ["AAA111", "BBB222", None, "CCC333"],
+            {0, 1, 2},
+        ),
+        ([reply("AAA111"), reply("BBB222")], ["AAA111", "BBB222"], {0, 1}),
+        ([reply("AAA111"), reply("CCC333"), prolongation()], ["AAA111", "CCC333", None], {0, 2}),
+        ([reply("BBB222"), reply("AAA111"), prolongation()], ["BBB222", "AAA111", None], {2}),
+        (
+            [reply("CCC333"), reply("AAA111"), reply("BBB222"), prolongation()],
+            ["CCC333", "AAA111", "BBB222", None],
+            set[int](),
+        ),
+        ([reply("BBB222"), prolongation()], ["BBB222", None], set[int]()),
+    ],
+    ids=[
+        "changed",
+        "prolongation changed",
+        "added at the end",
+        "last removed",
+        "another reply",
+        "swapped",
+        "shifted by a new one",
+        "first removed",
+    ],
+)
+def test_only_changed_replies_are_written(
+    db: Conn, tmp_path: Path, after: list[JSON], stored: list[str | None], untouched: set[int]
+) -> None:
+    texts = {"AAA111": ["Odpowiedź A"], "BBB222": ["Odpowiedź B"]}
+    write_body(tmp_path, 7, "Odpowiedź A", key="AAA111")
+    write_body(tmp_path, 7, "Odpowiedź B", key="BBB222")
+    write_list(tmp_path, interpellation(7, reply("AAA111"), reply("BBB222"), prolongation()))
+    load_interpellations(db, tmp_path, 10)
+    before = reply_versions(db, 7)
+    write_list(tmp_path, interpellation(7, *after))
+
+    result = load_interpellations(db, tmp_path, 10)
+
+    assert result == InterpellationLoad(total=1, added=0, updated=1, without_text=1, failed=[])
+    assert replies(db, 7) == [(seq, key, texts.get(key or "")) for seq, key in enumerate(stored)]
+    now = reply_versions(db, 7)
+    assert {seq for seq in before if now.get(seq) == before[seq]} == untouched
+
+
+@pytest.mark.parametrize("flag", ["onlyAttachment", "prolongation"])
+def test_each_flag_of_a_changed_reply_lands_in_its_own_column(db: Conn, tmp_path: Path, flag: str) -> None:
+    write_list(tmp_path, interpellation(7, reply("AAA111")))
+    load_interpellations(db, tmp_path, 10)
+    write_list(tmp_path, interpellation(7, reply("AAA111", **{flag: True})))
+
+    load_interpellations(db, tmp_path, 10)
+
+    assert rows(db, "interpellation_reply", "only_attachment, prolongation", "seq") == [
+        (flag == "onlyAttachment", flag == "prolongation")
+    ]
+
+
+def test_text_of_one_reply_does_not_write_the_others(db: Conn, tmp_path: Path) -> None:
+    write_list(tmp_path, interpellation(7, reply("AAA111"), reply("BBB222"), prolongation()))
+    load_interpellations(db, tmp_path, 10)
+    before = reply_versions(db, 7)
+    write_body(tmp_path, 7, "Odpowiedź B", key="BBB222")
+
+    assert load_interpellations(db, tmp_path, 10).updated == 1
+
+    assert replies(db, 7) == [(0, "AAA111", None), (1, "BBB222", ["Odpowiedź B"]), (2, None, None)]
+    now = reply_versions(db, 7)
+    assert {seq for seq in before if now[seq] == before[seq]} == {0, 2}
+
+
+def test_interpellations_can_exchange_replies(db: Conn, tmp_path: Path) -> None:
+    # Every old reply has to go before the first new one comes: a key is unique in the whole term.
+    write_list(tmp_path, interpellation(7, reply("AAA111")), interpellation(8, reply("BBB222")))
+    load_interpellations(db, tmp_path, 10)
+    write_list(tmp_path, interpellation(7, reply("BBB222")), interpellation(8, reply("AAA111")))
+
+    result = load_interpellations(db, tmp_path, 10)
+
+    assert (result.updated, result.failed) == (2, [])
+    assert keys(db) == {7: ["BBB222"], 8: ["AAA111"]}
 
 
 # --- what disappears from the source ---

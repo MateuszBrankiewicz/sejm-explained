@@ -123,7 +123,10 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
         ] = []
         authors_to_delete: list[tuple[int, int]] = []
         authors_to_insert: list[tuple[int, int, int, int]] = []
-        replies_to_delete: list[tuple[int, int]] = []
+        replies_to_delete: list[tuple[int, int, int]] = []
+        replies_to_update: list[
+            tuple[str, date, datetime, bool, bool, list[str] | None, str | None, int, int, int]
+        ] = []
         replies_to_insert: list[
             tuple[
                 int,
@@ -169,7 +172,15 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
 
             row_changed = prev != r
             authors_changed = existing_authors.get(r.num, ()) != item.authors
-            replies_changed = existing_replies.get(r.num, ()) != item.replies
+            replies_changed = _diff_replies(
+                term,
+                r.num,
+                existing_replies.get(r.num, ()),
+                item.replies,
+                replies_to_delete,
+                replies_to_update,
+                replies_to_insert,
+            )
 
             if row_changed:
                 interps_to_update.append(
@@ -189,10 +200,6 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
                 authors_to_delete.append((term, r.num))
                 for pos, mp_id in enumerate(item.authors):
                     authors_to_insert.append((term, r.num, mp_id, pos))
-            if replies_changed:
-                replies_to_delete.append((term, r.num))
-                for rep in item.replies:
-                    replies_to_insert.append(_reply_params(term, r.num, rep))
             if row_changed or authors_changed or replies_changed:
                 updated += 1
 
@@ -222,10 +229,17 @@ def load_interpellations(conn: Conn, raw_dir: Path, term: int) -> Interpellation
                     authors_to_insert,
                 )
             if replies_to_delete:
-                # Delete before insert so replies that swapped positions or shifted seq never collide on key.
+                # All reply DELETEs run before any INSERT because (term, key) is unique across the whole term.
                 cur.executemany(
-                    "DELETE FROM interpellation_reply WHERE term = %s AND num = %s",
+                    "DELETE FROM interpellation_reply WHERE term = %s AND num = %s AND seq = %s",
                     replies_to_delete,
+                )
+            if replies_to_update:
+                cur.executemany(
+                    "UPDATE interpellation_reply SET author = %s, receipt_date = %s, last_modified = %s,"
+                    " prolongation = %s, only_attachment = %s, paragraphs = %s, source_url = %s"
+                    " WHERE term = %s AND num = %s AND seq = %s",
+                    replies_to_update,
                 )
             if replies_to_insert:
                 cur.executemany(
@@ -276,6 +290,42 @@ def _without_key_conflicts(
         parsed = accepted
 
 
+def _diff_replies(
+    term: int,
+    num: int,
+    prev: tuple[_ReplyRow, ...],
+    curr: tuple[_ReplyRow, ...],
+    to_delete: list[tuple[int, int, int]],
+    to_update: list[tuple[str, date, datetime, bool, bool, list[str] | None, str | None, int, int, int]],
+    to_insert: list[
+        tuple[int, int, int, str | None, str, date, datetime, bool, bool, list[str] | None, str | None]
+    ],
+) -> bool:
+    """Append row-level reply changes matched by seq; return whether anything changed."""
+    prev_by_seq = {rep.seq: rep for rep in prev}
+    curr_by_seq = {rep.seq: rep for rep in curr}
+    changed = False
+    for seq in sorted(prev_by_seq.keys() | curr_by_seq.keys()):
+        old = prev_by_seq.get(seq)
+        new = curr_by_seq.get(seq)
+        if old == new:
+            continue
+        changed = True
+        if old is None:
+            assert new is not None
+            to_insert.append(_reply_params(term, num, new))
+        elif new is None:
+            to_delete.append((term, num, seq))
+        elif old.key == new.key:
+            # Same key (or two prolongations with key NULL) at the same seq: update in place.
+            to_update.append(_reply_update_params(term, num, new))
+        else:
+            # Different key at this seq: delete and insert so swaps/shifts do not collide on (term, key).
+            to_delete.append((term, num, seq))
+            to_insert.append(_reply_params(term, num, new))
+    return changed
+
+
 def _reply_params(
     term: int, num: int, rep: _ReplyRow
 ) -> tuple[int, int, int, str | None, str, date, datetime, bool, bool, list[str] | None, str | None]:
@@ -291,6 +341,23 @@ def _reply_params(
         rep.only_attachment,
         list(rep.paragraphs) if rep.paragraphs is not None else None,
         rep.source_url,
+    )
+
+
+def _reply_update_params(
+    term: int, num: int, rep: _ReplyRow
+) -> tuple[str, date, datetime, bool, bool, list[str] | None, str | None, int, int, int]:
+    return (
+        rep.author,
+        rep.receipt_date,
+        rep.last_modified,
+        rep.prolongation,
+        rep.only_attachment,
+        list(rep.paragraphs) if rep.paragraphs is not None else None,
+        rep.source_url,
+        term,
+        num,
+        rep.seq,
     )
 
 
