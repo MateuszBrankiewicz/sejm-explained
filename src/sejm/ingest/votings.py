@@ -13,8 +13,8 @@ log = logging.getLogger(__name__)
 
 # Same number format as in agenda titles: "3138", "3326-A", "123¹".
 _NUMBER = r"\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?:-[A-Za-z0-9]+)?"
-# "druki nr 1, 2 i 3", "druk nr 1", "druku nr 1", "druku 1"; the list ends at anything else.
-_PRINT_REF = re.compile(rf"\bdruk(?:i|u)?\s+(?:nr\s+)?({_NUMBER}(?:(?:\s*,\s*|\s+i\s+){_NUMBER})*)")
+# "druki nr 1, 2 i 3", "Druk nr 1", "druku nr 1", "druku 1", "druków 1 i 2"; the list ends at anything else.
+_PRINT_REF = re.compile(rf"\b[Dd]ruk(?:i|u|ów)?\s+(?:nr\s+)?({_NUMBER}(?:(?:\s*,\s*|\s+i\s+){_NUMBER})*)")
 _PRINT_NUMBER = re.compile(_NUMBER)
 
 

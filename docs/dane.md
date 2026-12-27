@@ -8,7 +8,7 @@
 
 - **Wypowiedzi są kompletne względem list z API.** Wszystkie 53 233 wypowiedzi z 218 dni są w bazie, a posiedzenie 73 jest puste, bo odbędzie się dopiero 13–15 stycznia 2027. Brakuje dwóch dni, które API podaje bez numeru posiedzenia (25 kwietnia i 6 sierpnia 2025), i treści interpelacji, która jeszcze się pobiera.
 - **Braki godzin nie przeszkadzają.** 26 wypowiedzi nie ma w API żadnej godziny, a 25 ma błędny koniec (wcześniejszy niż początek), który zapisujemy jako nieznany. Dzień i kolejność są znane zawsze, więc cytaty działają. Te rekordy trzeba pominąć tylko przy liczeniu czasu trwania.
-- **Źródło ma błędy, a nasz parser kilka własnych.** Posiedzenie 11 miało w nagłówkach złą kadencję (obsłużone), a 13 numerów druków dodatkowych należy w API do dwóch różnych dokumentów, więc po jednym z pary pomijamy. 7 z 53 451 stron jest źle rozebranych: w 5 w tekście zostaje okrzyk z sali lub nagranie, w 2 sklejają się słowa. Cytat z takiej strony może przypisać mówcy cudze słowa, więc poprawka musi wejść przed M3.
+- **Źródło ma błędy, które trzeba obchodzić.** Posiedzenie 11 miało w nagłówkach złą kadencję (obsłużone), a 13 numerów druków dodatkowych należy w API do dwóch różnych dokumentów, więc po jednym z pary pomijamy. Na 9 z 53 451 stron zgubiony nawias albo spacja psuły tekst wypowiedzi (np. okrzyk z sali trafiał do słów mówcy), parser już to obsługuje.
 
 ### Długość i fragmenty
 
@@ -27,7 +27,7 @@
 ### Głosowania
 
 - **Nie każdy zapis głosu to „za” lub „przeciw”.** `PRESENT` występuje tylko w 61 sprawdzeniach kworum, a `VOTE_VALID` tylko w 10 wyborach osób (`ON_LIST`). `ABSENT` znaczy „nie wziął udziału w głosowaniu”, a nie „nie było go na sali”. Wyników kandydatów nie ma w bazie, choć są w pobranych plikach, więc przed M4 trzeba je wczytać albo odmawiać odpowiedzi.
-- **Druk to zwykle kilka głosowań.** Z drukiem jest powiązanych 5379 z 5814 głosowań (92,5%), a 1820 z 2980 głosowanych druków ma więcej niż jedno głosowanie (najwięcej 150). Narzędzie w M4 musi więc zwracać listę i odróżniać poprawki od głosowania nad całością.
+- **Druk to zwykle kilka głosowań.** Z drukiem jest powiązanych 5382 z 5814 głosowań (92,6%), a 1834 z 2980 głosowanych druków ma więcej niż jedno głosowanie (najwięcej 150). Narzędzie w M4 musi więc zwracać listę i odróżniać poprawki od głosowania nad całością.
 
 ## Zakres
 
@@ -41,7 +41,7 @@
 | Wypowiedzi | 53233 |
 | Wygłoszone | 47784 |
 | Niewygłoszone | 5449 |
-| Fragmenty | 110362 |
+| Fragmenty | 110360 |
 | Głosowania | 5814 |
 | Zapisy głosów (z nieobecnymi) | 2672338 |
 | Druki (z dodatkowymi) | 6399 |
@@ -79,7 +79,7 @@ Liczba wejść na mównicę, nie czas ani długość; bez prowadzenia obrad.
 |---|---|---|---|---|---|---|---|
 | Wypowiedzi wygłoszone | 47784 | 8 | 694 | 1170 | 4221 | 11236 | 79404 |
 | Wypowiedzi niewygłoszone | 5449 | 82 | 525 | 1407 | 3080 | 6040 | 25519 |
-| Fragmenty | 110362 | 4 | 167 | 1133 | 1470 | 1498 | 1500 |
+| Fragmenty | 110360 | 4 | 167 | 1133 | 1470 | 1498 | 1500 |
 
 ## Braki i dziwne rekordy
 
