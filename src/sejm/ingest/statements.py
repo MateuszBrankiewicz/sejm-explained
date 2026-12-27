@@ -261,15 +261,14 @@ def parse_statement(html: str, *, term: int, sitting: int, day: date, num: int) 
     m = _H1_TEXT.search(_clean(h1[1]))
     if not m:
         raise StatementParseError(f"unexpected <h1>: {_clean(h1[1])!r}")
-    h1_term, h1_sitting, sitting_day = int(m[1]), int(m[2]), int(m[3])
+    h1_sitting, sitting_day = int(m[2]), int(m[3])
     try:
         h1_date = date(int(m[6]), int(m[5]), int(m[4]))
     except ValueError as e:
         raise StatementParseError(f"invalid date in <h1>: {m[0]!r}") from e
-    if (h1_term, h1_sitting, h1_date) != (term, sitting, day):
-        raise StatementParseError(
-            f"<h1> says term {h1_term}, sitting {h1_sitting}, {h1_date}; expected {term}, {sitting}, {day}"
-        )
+    # The term is not compared: all pages of sitting 11 of term 10 say "11. kadencja".
+    if (h1_sitting, h1_date) != (sitting, day):
+        raise StatementParseError(f"<h1> says sitting {h1_sitting}, {h1_date}; expected {sitting}, {day}")
 
     meta = {
         "term": term,

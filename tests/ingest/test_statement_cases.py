@@ -307,6 +307,14 @@ def test_sitting_in_h1_different_from_requested_is_an_error() -> None:
         parse_statement(html, term=10, sitting=69, day=date(2026, 11, 18), num=2)
 
 
+def test_wrong_term_in_h1_is_ignored() -> None:
+    """All 719 pages of sitting 11 say "11. kadencja"; the sitting and the date are right."""
+    html = page(paras("Tekst."), h1="11. kadencja,  11. posiedzenie, 3. dzień (15-05-2024)")
+    statement = parse_statement(html, term=10, sitting=11, day=date(2024, 5, 15), num=2)
+    assert (statement.term, statement.sitting, statement.sitting_day) == (10, 11, 3)
+    assert statement.source_url.endswith("/term10/proceedings/11/2024-05-15/transcripts/2")
+
+
 def test_not_html_at_all_is_an_error() -> None:
     with pytest.raises(StatementParseError):
         parse_page('{"error": "not found"}')
