@@ -62,3 +62,6 @@ Testy napisał Claude Opus, kod Gemini (Antigravity).
 
 ## 2026-12-27 — Zła kadencja w nagłówku posiedzenia 11
 Wszystkie 719 stron posiedzenia 11 (8, 9 i 15 maja 2024) ma w nagłówku „11. kadencja” zamiast 10, więc parser odrzucał całe posiedzenie. Kadencji z nagłówka już nie porównujemy, bierzemy ją z adresu. Numer posiedzenia i data nadal muszą się zgadzać, a to wystarcza, żeby wykryć pomyloną stronę.
+
+## 2026-12-27 — Wnioski w raporcie o danych
+Wnioski w `docs/dane.md` miałem pisać ręcznie. Tym razem przygotowały je trzy subagenty Claude (kompletność i głosowania, długość i fragmenty, mówcy i kluby) na podstawie zapytań do bazy, a ja je przeczytałem i zaakceptowałem.
