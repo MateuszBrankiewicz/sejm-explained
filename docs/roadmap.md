@@ -88,7 +88,7 @@ Tydzień 3 — schemat i raport
 Jakość wyszukiwania to tryb „ewaluacja przed zmianą”: każdy nowy wariant najpierw dostaje wiersz w tabeli z wynikiem bazowym.
 
 Tydzień 4 — złoty zbiór v1
-- [ ] Rozszerzyć do **50 pytań** z oczekiwanymi źródłami (id wypowiedzi / druku). Pomaga duży model do szkicu, ale każde źródło sprawdzam ręcznie.
+- [ ] Rozszerzyć do **50 pytań** z oczekiwanymi źródłami (id wypowiedzi / druku). Pomaga duży model do szkicu, ale każde źródło sprawdzam ręcznie. ← 24 szkice z kandydatami na źródła w `eval/szkice.jsonl`, do sprawdzenia.
 - [ ] Skrypt `make eval-search`: liczy recall@5, recall@10, MRR dla dowolnej funkcji `search(query) -> list[id]`.
 
 Tydzień 5 — BM25
@@ -215,9 +215,12 @@ Można pominąć, jeśli goni czas: demo działa bez niego. Ale to najciekawsza 
 - Proces legislacyjny druku („na jakim etapie jest”) w pełnej wersji.
 - Komisje sejmowe.
 
-## Najbliższe kroki (ten weekend)
+## Najbliższe kroki (stan na 2026-12-28)
 
 1. ~~Założyć repo projektu z Postgresem + pgvector w Docker Compose i pytestem.~~ (zrobione)
 2. ~~Rozebrać HTML jednej wypowiedzi, zapisać przykłady i napisać do nich pierwsze (czerwone) testy parsera.~~ (zrobione)
-3. Pobrać jedno całe posiedzenie. ← skrypt gotowy (`make fetch SITTING=69`); 2026-12-19 API nie odpowiadało (`term10/proceedings`: Proxy Error), pobranie do powtórzenia
+3. ~~Pobrać jedno całe posiedzenie.~~ (zrobione, jest cała kadencja)
 4. ~~Spisać 20 pierwszych pytań.~~ (zrobione, 26 w `eval/pytania.jsonl`)
+5. Dokończyć pobieranie treści interpelacji, potem `make ingest` i interpelacje w `docs/dane.md`. To zamyka M1.
+6. Sprawdzić źródła w `eval/szkice.jsonl` (24 szkice) i przenieść dobre pytania do `eval/pytania.jsonl`.
+7. Testy recall@k i MRR na małych przykładach, potem `make eval-search`.
