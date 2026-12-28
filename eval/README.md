@@ -1,6 +1,6 @@
 # Złoty zbiór pytań
 
-`pytania.jsonl`: jedno pytanie w wierszu. Odpowiedzi i źródła uzupełniamy w M2 (roadmapa, tydzień 4); każde źródło sprawdzam ręcznie.
+`pytania.jsonl`: jedno pytanie w wierszu. Odpowiedzi i źródła uzupełniamy w M2 (roadmapa, tydzień 4). Źródła q027–q050 znalazł i sprawdził Claude, a nie człowiek; q001–q026 jeszcze ich nie mają.
 
 | Pole | Znaczenie |
 |---|---|
@@ -18,10 +18,11 @@
 | `zrodla` | oczekiwane id wypowiedzi / druków (M2) |
 | `odpowiedz` | oczekiwana odpowiedź (M2) |
 
-## Szkice
+## Źródła
 
-`szkice.jsonl`: 24 propozycje pytań (q027–q050), jeszcze poza złotym zbiorem. Mają te same pola oraz `kandydaci`: możliwe źródła z linkami, wyszukane w bazie po słowach i niesprawdzone. Lista może mieć braki.
-Po ręcznym sprawdzeniu dobre źródła przechodzą do `zrodla`, pole `kandydaci` znika, a wiersz trafia do `pytania.jsonl`.
+Źródło to tekst, z którego da się odpowiedzieć na pytanie w całości albo w części. Sama wzmianka o temacie nie wystarcza. Przy pytaniach o listę (kto mówił, kto pytał) źródłem jest każdy tekst, który należy do listy.
+Graniczne przypadki i pominięte teksty są opisane w `uwagi`.
+Gdy źródeł jest więcej niż k, recall@k nie może dojść do 1. Przy k = 10 dotyczy to q030 (21 źródeł), q033 (32), q043 (15) i q045 (16).
 
 Id źródła: `wypowiedz:10/43/2025-10-15/264` (kadencja/posiedzenie/dzień/numer), `interpelacja:10/10945` (kadencja/numer, treść pytania), `odpowiedz:10/19937/DYWJ4Q` (kadencja/numer interpelacji/klucz odpowiedzi z API), `druk:10/703` (kadencja/numer).
 Te same id ma widok `search_source` w bazie; druków jeszcze w nim nie ma.
