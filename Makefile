@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints fetch-mps fetch-interpellations load ingest report test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints fetch-mps fetch-interpellations load ingest report eval-search test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -44,6 +44,10 @@ ingest: db-up migrate load  ## Rebuild the database from the cache in data/raw (
 
 report:        ## Print a Markdown report about the loaded data
 	@uv run python -m sejm.db.report
+
+eval-search:   ## Score a search function on eval/pytania.jsonl (make eval-search SEARCH=module:function)
+	@test -n "$(SEARCH)" || { echo "usage: make eval-search SEARCH=module:function"; exit 2; }
+	@uv run python -m sejm.search.evaluate "$(SEARCH)"
 
 test:          ## Tests (without tests that need the database)
 	uv run pytest -m "not db"

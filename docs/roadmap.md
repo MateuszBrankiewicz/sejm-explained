@@ -78,7 +78,7 @@ Tydzień 3 — schemat i raport
 
 **Cel:** wiedzieć liczbowo, która metoda wyszukiwania działa najlepiej dla polskich stenogramów.
 
-*Ręcznie:* skrypt liczący recall@k / MRR, dzielenie na fragmenty, zapytania BM25, RRF, podpięcie rerankera. *Generowane:* pytania q027–q050 do złotego zbioru razem ze źródłami (sprawdził je Claude), kod do rysowania tabel.
+*Ręcznie:* dzielenie na fragmenty, zapytania BM25, RRF, podpięcie rerankera. *Generowane:* pytania q027–q050 do złotego zbioru razem ze źródłami (sprawdził je Claude), skrypt liczący recall@k / MRR, kod do rysowania tabel.
 
 *Pierwsze testy:*
 - recall@k i MRR na ręcznie policzonych małych przykładach (w tym brak trafienia i trafienie na pozycji 1);
@@ -90,7 +90,7 @@ Jakość wyszukiwania to tryb „ewaluacja przed zmianą”: każdy nowy wariant
 
 Tydzień 4 — złoty zbiór v1
 - [ ] Rozszerzyć do **50 pytań** z oczekiwanymi źródłami (id wypowiedzi / druku). ← jest 50 pytań, 24 z nich (q027–q050) mają źródła sprawdzone przez Claude'a. Brakuje źródeł do pytań M2 z pierwszej partii: q001–q005, q013–q015, q025, q026.
-- [ ] Skrypt `make eval-search`: liczy recall@5, recall@10, MRR dla dowolnej funkcji `search(query) -> list[id]`.
+- [x] Skrypt `make eval-search`: liczy recall@5, recall@10, MRR dla dowolnej funkcji `search(query) -> list[id]`.
 
 Tydzień 5 — BM25
 - [ ] Postgres FTS w trzech wariantach: bez stemmingu, stemmer, lematyzator (Morfeusz2 lub spaCy pl). Wynik do tabeli.
@@ -225,4 +225,5 @@ Można pominąć, jeśli goni czas: demo działa bez niego. Ale to najciekawsza 
 4. ~~Spisać 20 pierwszych pytań.~~ (zrobione, 26 w `eval/pytania.jsonl`)
 5. Dokończyć pobieranie treści interpelacji, potem `make ingest` i interpelacje w `docs/dane.md`. To zamyka M1.
 6. ~~Sprawdzić źródła 24 szkiców i przenieść je do `eval/pytania.jsonl`.~~ (zrobione) Uzupełnić źródła pytań M2 z pierwszej partii (q001–q005, q013–q015, q025, q026).
-7. Testy recall@k i MRR na małych przykładach, potem `make eval-search`.
+7. ~~Testy recall@k i MRR na małych przykładach, potem `make eval-search`.~~ (zrobione)
+8. BM25: pierwszy wariant do zmierzenia i punkt odniesienia dla następnych.
