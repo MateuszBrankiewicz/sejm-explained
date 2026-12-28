@@ -17,7 +17,7 @@ from psycopg.rows import args_row
 from psycopg.types.json import Jsonb
 
 from sejm.config import Settings
-from sejm.db.chunks import ChunkLoad, rebuild_chunks
+from sejm.db.chunks import ChunkLoad, rebuild_chunks, rebuild_interpellation_chunks
 from sejm.db.common import Conn, entries, int_field, local_time, read_json, sitting_exists, str_field
 from sejm.db.interpellations import InterpellationLoad, load_interpellations
 from sejm.db.prints import PrintLoad, load_prints
@@ -64,6 +64,7 @@ class CacheLoad:
     prints: PrintLoad | None
     interpellations: InterpellationLoad | None
     chunks: ChunkLoad
+    interpellation_chunks: ChunkLoad
 
 
 # --- MPs, clubs and sittings ---
@@ -380,6 +381,7 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
         log.warning("term %d: %s is missing, skipping interpellations", term, interpellations_path)
         interpellations = None
     chunks = rebuild_chunks(conn, term)
+    interpellation_chunks = rebuild_interpellation_chunks(conn, term)
     return CacheLoad(
         mps=mps,
         sittings=sittings,
@@ -389,6 +391,7 @@ def load_cache(conn: Conn, raw_dir: Path, term: int) -> CacheLoad:
         prints=prints,
         interpellations=interpellations,
         chunks=chunks,
+        interpellation_chunks=interpellation_chunks,
     )
 
 
@@ -414,7 +417,8 @@ def main() -> int:
     print(
         f"{result.mps.total} MPs ({result.mps.added} added, {result.mps.updated} updated), "
         f"{result.sittings} sittings, {len(result.days)} days, {statements} statements, "
-        f"{result.chunks.total} chunks, {votings} votings, {prints} prints, "
+        f"{result.chunks.total} chunks, {result.interpellation_chunks.total} interpellation chunks, "
+        f"{votings} votings, {prints} prints, "
         f"{interpellations} interpellations, {result.memberships} club periods, {failed} skipped"
     )
     return 1 if failed else 0

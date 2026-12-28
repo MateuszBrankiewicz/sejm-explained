@@ -520,15 +520,19 @@ def test_statement_that_lost_all_its_segments_loses_its_chunks(db: Conn) -> None
 
 
 def test_other_terms_are_never_touched(db: Conn) -> None:
-    three_statements(db, term=9)
-    rebuild_chunks(db, 9)
+    for term in (9, 10):  # the same numbers in both terms
+        three_statements(db, term=term)
+        rebuild_chunks(db, term)
     set_segments(db, 3, term=9)  # stale in term 9: only a rebuild of term 9 may delete it
     before_rows, before_versions = table(db, 9), versions(db, 9)
-    add_statement(db, 1, (SPEAKER, ["Dziękuję."]))
+    set_segments(db, 3)  # term 10: rows to delete, to change and to add
+    set_segments(db, 1, (SPEAKER, ["Zmienione."]))
+    add_statement(db, 4, (SPEAKER, ["Dziękuję."]))
 
     result = rebuild_chunks(db, 10)
 
-    assert result == ChunkLoad(total=1, written=1, deleted=0)
+    assert result.written == 2 and result.deleted > 0
+    assert table(db) == expected(db)
     assert table(db, 9) == before_rows
     assert versions(db, 9) == before_versions
 
