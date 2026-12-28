@@ -91,7 +91,7 @@ class SejmClient:
         except ValueError as e:
             raise ApiError(f"GET {path}: answer is not valid JSON ({e})") from e
         if keep is None or keep(data):
-            _write_atomic(target, response.text)
+            write_atomic(target, response.text)
             return data
         # Rejected answer: an earlier good copy (refresh=True) is better than e.g. {"statements": []}.
         return data if cached is _Cache.MISSING else cached
@@ -106,7 +106,7 @@ class SejmClient:
         text = self._fetch(path).text
         if (problem := _problem(text, check)) is not None:
             raise ApiError(f"GET {path}: unexpected page ({problem})")
-        _write_atomic(target, text)
+        write_atomic(target, text)
         return text
 
     def get_list(self, path: str, page_size: int = 1000) -> list[JSON]:
@@ -140,7 +140,7 @@ class SejmClient:
                         seen_nums.add(num)
             items.extend(page)
 
-        _write_atomic(self.raw_dir / f"{path}.json", json.dumps(items, ensure_ascii=False))
+        write_atomic(self.raw_dir / f"{path}.json", json.dumps(items, ensure_ascii=False))
         return items
 
     def close(self) -> None:
@@ -292,16 +292,17 @@ def _read_cache(target: Path, refresh: bool) -> str | None:
     return target.read_text(encoding="utf-8")
 
 
-def _write_atomic(target: Path, text: str) -> None:
+def write_atomic(target: Path, content: str | bytes) -> None:
     """Temporary file in the same directory + fsync + rename: an interrupted run leaves no half file.
 
     mkstemp creates the file as 0600; chmod to 0644 so that data/raw is readable by other users.
     """
+    data = content.encode("utf-8") if isinstance(content, str) else content
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
             f.flush()
             os.fsync(f.fileno())
         os.chmod(tmp_name, 0o644)

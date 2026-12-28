@@ -1040,7 +1040,7 @@ def test_load_cache_without_the_list_loads_the_rest_with_a_warning(
         result = load_cache(empty_db, tmp_path, 10)
 
     assert result.interpellations is None
-    assert (result.mps, result.sittings) == (2, 1)
+    assert (result.mps.total, result.sittings) == (2, 1)
     assert any("interpellations" in message for message in warnings_of(caplog))
     assert nums(empty_db) == []
 
