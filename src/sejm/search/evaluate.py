@@ -20,8 +20,8 @@ from typing import TypeGuard
 from sejm.jsontypes import JSON
 from sejm.search.metrics import recall_at_k, reciprocal_rank
 
-# Returns source ids (search_source.source_id), not chunk keys: any other id counts as a miss. Ask for enough
-# chunks to get 10 different sources, because fewer lower the score.
+# Returns source ids (search_source.source_id), not chunk keys. Ask for enough chunks to get 10 different
+# sources, because fewer lower the score.
 type Search = Callable[[str], Sequence[str]]
 
 _DEFAULT_QUESTIONS = Path("eval/pytania.jsonl")
@@ -29,6 +29,13 @@ _CUTOFF = 10
 _DASH = "\N{EN DASH}"
 _LINE_BREAK = re.compile(r"\r\n|\r|\n")
 _MISSING = object()
+_SOURCE_ID = re.compile(
+    r"wypowiedz:\d+/\d+/\d{4}-\d{2}-\d{2}/\d+"  # term/sitting/day/number
+    r"|interpelacja:\d+/\d+"  # term/number
+    r"|odpowiedz:\d+/\d+/[A-Z0-9]+"  # term/interpellation/reply key
+    r"|druk:\d+/\d+(-[A-Za-z0-9]+)?",  # term/number, also 1010-A and 1000-001
+    re.ASCII,
+)
 
 
 class _UsageError(Exception):
@@ -49,6 +56,7 @@ class QuestionResult:
     recall_at_10: float
     reciprocal_rank: float
     seconds: float
+    found: int  # different sources returned, at most 10
 
 
 @dataclass(frozen=True)
@@ -118,6 +126,7 @@ def evaluate(search: Search, questions: Iterable[Question]) -> Evaluation:
                 recall_at_10=recall_at_k(top_10, question.sources, 10),
                 reciprocal_rank=reciprocal_rank(top_10, question.sources),
                 seconds=seconds,
+                found=len(top_10),
             )
         )
 
@@ -127,7 +136,7 @@ def evaluate(search: Search, questions: Iterable[Question]) -> Evaluation:
 
 
 def format_report(name: str, evaluation: Evaluation) -> str:
-    """Format an evaluation as a deterministic Markdown report with two tables and skipped ids."""
+    """Format an evaluation as a deterministic Markdown report: two tables, short results, skipped ids."""
     scored_count = len(evaluation.results)
     median_time = median(r.seconds for r in evaluation.results)
     best_at_5 = _best_possible_recall(evaluation.results, 5)
@@ -156,6 +165,9 @@ def format_report(name: str, evaluation: Evaluation) -> str:
         ],
     )
 
+    short_count = sum(1 for r in evaluation.results if r.found < _CUTOFF)
+    short_line = f"Fewer than {_CUTOFF} different sources returned: {short_count} of {scored_count} questions"
+
     per_question = _table(
         "## Questions",
         ("Question", "Sources", "recall@5", "recall@10", "First hit", "Time"),
@@ -178,7 +190,7 @@ def format_report(name: str, evaluation: Evaluation) -> str:
     else:
         skipped_line = "Skipped: none"
 
-    return "\n\n".join([summary, per_question, skipped_line]) + "\n"
+    return "\n\n".join([summary, short_line, per_question, skipped_line]) + "\n"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -304,6 +316,8 @@ def _load_search(spec: str) -> Search:
         for item in result:
             if not isinstance(item, str):
                 raise TypeError(f"search {spec!r} returned non-string item of type {type(item).__name__}")
+            if not _SOURCE_ID.fullmatch(item):
+                raise ValueError(f"search {spec!r} returned {item!r}, which is not a source id")
             sources.append(item)
         return sources
 

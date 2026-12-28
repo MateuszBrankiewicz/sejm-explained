@@ -13,11 +13,14 @@ Contract under test (sejm.search.evaluate):
     - means are over scored questions. ValueError when there are none
     - an exception from search is raised again with the question id in its message; the original one is
       that exception itself or in its __cause__/__context__ chain
-- QuestionResult(question, recall_at_5, recall_at_10, reciprocal_rank, seconds)
+- QuestionResult(question, recall_at_5, recall_at_10, reciprocal_rank, seconds, found): found is the number of
+  different sources the search returned, at most 10
 - Evaluation(results: tuple[QuestionResult, ...], skipped: tuple[str, ...]): scored questions and the ids of
   questions without sources, both in file order. Everything else follows from these two; the means are the
   properties recall_at_5, recall_at_10 and mrr_at_10
 - format_report(name, evaluation) -> str: Markdown with exactly two tables, then the skipped ids
+    - one line outside the tables, always there: how many scored questions got fewer than 10 different
+      sources, as "<count> of <scored questions>"
     - summary: search, questions (scored ones), recall@5, recall@10, MRR@10, median time. The second row has
       the best possible recall@5 and recall@10: the mean of min(k, number of sources) / number of sources
     - questions: id, number of sources, recall@5, recall@10, position of the first hit or a dash, time
@@ -27,6 +30,8 @@ Contract under test (sejm.search.evaluate):
   directory. 0 = scored, report on stdout; 1 = search failed, or the question file is missing, malformed or
   has nothing to score; 2 = bad arguments (returned or SystemExit(2), as argparse does). On an error: a
   message on stderr and nothing on stdout
+    - a returned id that does not have the format of a source id is a failed search (1), not a miss: a chunk
+      key would score 0 silently. Whether the source exists is not checked
 - `make eval-search SEARCH=module:function`; without SEARCH a usage message and exit code 2
 
 Left open on purpose: all wording (headings, messages, column names other than recall@5, recall@10 and
@@ -118,6 +123,7 @@ def result(
     recall_at_10: float = 1.0,
     reciprocal_rank: float = 1.0,
     seconds: float = 1.0,
+    found: int = 10,
 ) -> QuestionResult:
     return QuestionResult(
         question=question(id, *numbered("s", sources)),
@@ -125,6 +131,7 @@ def result(
         recall_at_10=recall_at_10,
         reciprocal_rank=reciprocal_rank,
         seconds=seconds,
+        found=found,
     )
 
 
@@ -310,6 +317,22 @@ def test_only_the_first_10_different_sources_count(
     assert r.reciprocal_rank == pytest.approx(reciprocal_rank)
 
 
+@pytest.mark.parametrize(
+    ("found", "count"),
+    [
+        pytest.param([], 0, id="nothing"),
+        pytest.param(["x", "y", "x", "x"], 2, id="repeats count once"),
+        pytest.param(numbered("x", 9) * 2, 9, id="9 different in 18 places"),
+        pytest.param(numbered("x", 10), 10, id="10"),
+        pytest.param(numbered("x", 11), 10, id="at most 10"),
+    ],
+)
+def test_number_of_different_sources_is_kept(found: list[str], count: int) -> None:
+    [r] = evaluate(answers({"q001": found}), [question("q001", "a")]).results
+
+    assert r.found == count
+
+
 def test_time_is_measured_in_seconds() -> None:
     """Only bounds that hold on any machine: a question cannot take longer than the whole evaluation."""
     start = time.perf_counter()
@@ -451,6 +474,21 @@ def test_text_from_outside_does_not_break_the_layout(odd: str) -> None:
     assert questions[2][0] == "q002"
 
 
+@pytest.mark.parametrize(
+    ("found", "expected"),
+    [
+        pytest.param([9, 10, 0], "2 of 3", id="some"),
+        pytest.param([10, 10], "0 of 2", id="none"),
+    ],
+)
+def test_report_counts_questions_with_fewer_than_10_sources(found: list[int], expected: str) -> None:
+    results = [result(f"q{n}", found=count) for n, count in enumerate(found)]
+
+    report = outside_tables(format_report("m:f", evaluation(*results, skipped=("q009",))))
+
+    assert re.findall(r"\b\d+ of \d+\b", report) == [expected]
+
+
 def test_report_has_no_date() -> None:
     scored = evaluation(result("q001"), skipped=("q002",))
     report = format_report("m:f", scored)
@@ -465,7 +503,7 @@ FAKE_MODULE = """
 NOT_CALLABLE = 7
 
 def find(text):
-    return {"first": ["x", "a"], "second": ["b"]}.get(text, [])
+    return {"first": ["druk:10/9", "druk:10/1"], "second": ["druk:10/2"]}.get(text, [])
 
 def broken(text):
     if text == "second":
@@ -481,10 +519,21 @@ def chatty_and_broken(text):
     return broken(text)
 
 def one_string(text):
-    return "a"
+    return "druk:10/1"
 
 def rows(text):
-    return [("a",)]
+    return [("druk:10/1",)]
+
+def every_kind(text):
+    return [
+        "wypowiedz:10/43/2025-10-15/264",
+        "interpelacja:10/10945",
+        "odpowiedz:10/19937/DYWJ4Q",
+        "druk:10/703",
+        "druk:10/1010-A",
+        "druk:10/1000-001",
+        "druk:10/1000-s",
+    ]
 """
 
 
@@ -506,7 +555,10 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 def questions_file(tmp_path: Path) -> str:
     path = tmp_path / "questions.jsonl"
     write_questions(
-        path, record("q001", "first", "a"), record("q002", "second", "b", "c"), record("q003", "?")
+        path,
+        record("q001", "first", "druk:10/1"),
+        record("q002", "second", "druk:10/2", "druk:10/3"),
+        record("q003", "?"),
     )
     return str(path)
 
@@ -565,6 +617,44 @@ def test_main_rejects_a_result_that_is_not_a_list_of_ids(
     """Both would score 0 silently: a string gives its characters, a database row never equals an id."""
     assert exit_code([f"{fake}:{function}", "--questions", questions_file]) == 1
     assert "q001" in assert_failed_with_a_message(capsys)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        pytest.param("wypowiedz:10/43/2025-10-15/264/0/3", id="chunk key of a statement"),
+        pytest.param("interpelacja:10/10945/2", id="chunk key of an interpellation"),
+        pytest.param("wypowiedz:10/43/264", id="no day"),
+        pytest.param("10/10945", id="no kind"),
+        pytest.param("statement:10/43/2025-10-15/264", id="unknown kind"),
+        pytest.param(" druk:10/703", id="space before"),
+        pytest.param("druk:10/703\n", id="line break after"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_main_rejects_an_id_in_a_wrong_format(
+    fake: str,
+    questions_file: str,
+    bad: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The good id before it scores, so only the format can stop the evaluation."""
+    module = importlib.import_module(fake)
+    monkeypatch.setattr(module, "find", answers({"first": ["druk:10/1", bad]}))
+
+    assert exit_code([f"{fake}:find", "--questions", questions_file]) == 1
+
+    message = assert_failed_with_a_message(capsys)
+    assert "q001" in message
+    assert repr(bad) in message, "the message shows the id"
+
+
+def test_main_accepts_every_kind_of_source_id(
+    fake: str, questions_file: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main([f"{fake}:every_kind", "--questions", questions_file]) == 0
+    assert "2 of 2" in outside_tables(capsys.readouterr().out), "7 sources for both questions"
 
 
 def test_output_of_the_search_stays_out_of_the_report(
