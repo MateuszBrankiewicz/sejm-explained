@@ -1,4 +1,4 @@
-.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints fetch-mps fetch-interpellations load report test test-all lint fmt typecheck check
+.PHONY: help install db-up db-down db-reset db-psql migrate fetch fetch-all fetch-prints fetch-mps fetch-interpellations load ingest report test test-all lint fmt typecheck check
 
 help:          ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -39,6 +39,8 @@ fetch-interpellations:  ## Download interpellations and their HTML bodies into d
 
 load:          ## Load data/raw into the database (after make migrate)
 	uv run python -m sejm.db.load
+
+ingest: db-up migrate load  ## Rebuild the database from the cache in data/raw (no downloads)
 
 report:        ## Print a Markdown report about the loaded data
 	@uv run python -m sejm.db.report

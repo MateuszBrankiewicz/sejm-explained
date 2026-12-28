@@ -18,6 +18,15 @@
 | `zrodla` | oczekiwane id wypowiedzi / druków (M2) |
 | `odpowiedz` | oczekiwana odpowiedź (M2) |
 
+## Szkice
+
+`szkice.jsonl`: 24 propozycje pytań (q027–q050), jeszcze poza złotym zbiorem. Mają te same pola oraz `kandydaci`: możliwe źródła z linkami, wyszukane w bazie po słowach i niesprawdzone. Lista może mieć braki.
+Po ręcznym sprawdzeniu dobre źródła przechodzą do `zrodla`, pole `kandydaci` znika, a wiersz trafia do `pytania.jsonl`.
+
+Id źródła: `wypowiedz:10/43/2025-10-15/264` (kadencja/posiedzenie/dzień/numer), `interpelacja:10/10945` (kadencja/numer), `druk:10/703` (kadencja/numer).
+
+## Fałszywe odmowy
+
 Fałszywe odmowy liczymy na pytaniach z `trasa` innym niż `oceniające`, które brzmią jak ocena (np. q023, q024).
 
 ## Jak oceniamy odmowę
