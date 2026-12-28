@@ -1,6 +1,6 @@
 # Złoty zbiór pytań
 
-`pytania.jsonl`: jedno pytanie w wierszu. Odpowiedzi i źródła uzupełniamy w M2 (roadmapa, tydzień 4); każde źródło sprawdzam ręcznie.
+`pytania.jsonl`: jedno pytanie w wierszu. Odpowiedzi i źródła uzupełniamy w M2 (roadmapa, tydzień 4). Źródła mają wszystkie pytania z `od_etapu` = `M2` (34). Znalazł je i sprawdził Claude, a nie człowiek. Pozostałe 16 pytań dostanie je w M3 i M4.
 
 | Pole | Znaczenie |
 |---|---|
@@ -18,12 +18,21 @@
 | `zrodla` | oczekiwane id wypowiedzi / druków (M2) |
 | `odpowiedz` | oczekiwana odpowiedź (M2) |
 
-## Szkice
+## Źródła
 
-`szkice.jsonl`: 24 propozycje pytań (q027–q050), jeszcze poza złotym zbiorem. Mają te same pola oraz `kandydaci`: możliwe źródła z linkami, wyszukane w bazie po słowach i niesprawdzone. Lista może mieć braki.
-Po ręcznym sprawdzeniu dobre źródła przechodzą do `zrodla`, pole `kandydaci` znika, a wiersz trafia do `pytania.jsonl`.
+Źródło to tekst, z którego da się odpowiedzieć na pytanie w całości albo w części. Sama wzmianka o temacie, np. jedno zdanie w tekście o czymś innym, nie wystarcza. Przy pytaniach o listę (kto mówił, kto pytał) źródłem jest każdy tekst, który należy do listy.
+Graniczne przypadki i pominięte teksty są opisane w `uwagi`.
+Gdy źródeł jest więcej niż k, recall@k nie może dojść do 1. Przy k = 10 dotyczy to 11 pytań: q013 i q025 (po 105 źródeł), q001 (34), q033 (32), q002 (26), q014 (22), q026 i q030 (po 21), q045 (16), q015 i q043 (po 15). Przy najdłuższych listach więcej mówi MRR niż recall.
 
-Id źródła: `wypowiedz:10/43/2025-10-15/264` (kadencja/posiedzenie/dzień/numer), `interpelacja:10/10945` (kadencja/numer, treść pytania), `odpowiedz:10/19937/DYWJ4Q` (kadencja/numer interpelacji/klucz odpowiedzi z API), `druk:10/703` (kadencja/numer).
+## Pomiar wyszukiwania
+
+`make eval-search SEARCH=moduł:funkcja` zadaje funkcji `search(pytanie) -> lista id źródeł` każde pytanie, które ma źródła, i wypisuje recall@5, recall@10, MRR@10 oraz medianę czasu.
+Funkcja zwraca id źródeł, a nie fragmentów. Powtórzone źródło liczy się raz, więc trzeba pobrać tyle fragmentów, żeby wyszło z nich co najmniej 10 różnych źródeł. Linia pod pierwszą tabelą mówi, przy ilu pytaniach było ich mniej.
+Id w złym formacie, np. klucz fragmentu, przerywa pomiar z błędem. Czy źródło o takim id istnieje, nie jest sprawdzane.
+Wiersz „Best possible” to najwyższy wynik przy tej liczbie źródeł na pytanie. Nie uwzględnia, że druków i trzech interpelacji (788, 2376, 2718) nie ma jeszcze w wyszukiwaniu, więc naprawdę osiągalny wynik jest o ok. 0,015 niższy.
+Wyniki dwóch metod można porównywać tylko na tym samym zbiorze pytań. Po dodaniu źródeł trzeba zmierzyć wszystkie od nowa.
+
+Id źródła: `wypowiedz:10/43/2025-10-15/264` (kadencja/posiedzenie/dzień/numer), `interpelacja:10/10945` (kadencja/numer, treść pytania), `odpowiedz:10/19937/DYWJ4Q` (kadencja/numer interpelacji/klucz odpowiedzi z API), `druk:10/703` (kadencja/numer, także z dopiskiem: `druk:10/1010-A`).
 Te same id ma widok `search_source` w bazie; druków jeszcze w nim nie ma.
 
 ## Fałszywe odmowy
