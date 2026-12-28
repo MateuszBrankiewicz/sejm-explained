@@ -93,14 +93,14 @@ Znane ograniczenia: (1) odpowiedzi w PDF nadal nie da się wyszukać, a dwie dł
 Recenzja znalazła lukę w testach: ani tu, ani przy wypowiedziach nie wychwyciłyby zapytania, które zmienia inną kadencję. Oba testy są wzmocnione.
 Testy napisał Claude Opus, kod Gemini (Antigravity), poprawki po recenzji Claude Opus.
 
-## 2026-12-28 — Źródła pytań q027–q050
-Źródła miały być sprawdzane ręcznie. Dla q027–q050 zrobił to Claude: czytał teksty (część w całości, a długie wypowiedzi i długie listy tylko w pasujących fragmentach) i szukał w bazie pominiętych. Ryzyko: zbiór układał i sprawdzał ten sam model, więc może mieć wspólne błędy z tym, co później oceniamy. Warto ręcznie przejrzeć kilka pytań, najpierw te z długą listą (q030, q033, q043, q045).
+## 2026-12-28 — Źródła pytań M2
+Źródła miały być sprawdzane ręcznie. Dla wszystkich 34 pytań M2 zrobił to Claude: czytał teksty (część w całości, a długie wypowiedzi i długie listy tylko w pasujących fragmentach) i szukał w bazie pominiętych. Ryzyko: zbiór układał i sprawdzał ten sam model, więc może mieć wspólne błędy z tym, co później oceniamy. Warto ręcznie przejrzeć kilka pytań, najpierw te z długą listą (q013, q025, q001, q033).
 Ze szkiców odpadł jeden z 86 kandydatów, a doszło 61 źródeł, głównie w q030 i q033, gdzie szkic podawał tylko przykłady. Szukanie było po słowach, więc tekst mówiący o sprawie zupełnie innymi słowami mógł zostać pominięty. Interpelacje sprawdzone w stanie bazy z tego dnia, przed końcem pobierania.
 
 ## 2026-12-28 — Pomiar wyszukiwania (`make eval-search`)
 Skrypt mierzy dowolną funkcję `search(pytanie) -> lista id źródeł`, podaną jako `moduł:funkcja`. Dzięki temu BM25, wektory i hybryda przejdą przez ten sam pomiar. Raport nie ma daty.
-Recall@k dzielimy zawsze przez liczbę wszystkich źródeł pytania, a obok wyniku podajemy najwyższy możliwy (dziś 0,830 dla recall@5 i 0,920 dla recall@10). Kilka fragmentów tego samego źródła liczy się raz i nie zajmuje kolejnych miejsc. MRR liczymy w pierwszych 10 różnych źródłach, żeby nie wygrywała metoda, która zwraca dłuższą listę.
+Recall@k dzielimy zawsze przez liczbę wszystkich źródeł pytania, a obok wyniku podajemy najwyższy możliwy (dziś 0,711 dla recall@5 i 0,810 dla recall@10). Kilka fragmentów tego samego źródła liczy się raz i nie zajmuje kolejnych miejsc. MRR liczymy w pierwszych 10 różnych źródłach, żeby nie wygrywała metoda, która zwraca dłuższą listę.
 Pytanie bez źródeł jest pomijane i wypisane pod tabelą. Błąd wyszukiwania albo pliku z pytaniami przerywa pomiar, zamiast obniżać wynik.
 Odrzucone: proste wyszukiwanie jako punkt odniesienia już teraz. Bez indeksu jedno pytanie trwa 6–12 s, a indeks to krok BM25.
-Znane ograniczenia: (1) wynik obejmuje 24 z 50 pytań, bo reszta nie ma źródeł; (2) id w złym formacie, np. klucz fragmentu, liczy się jako brak trafienia, bez ostrzeżenia; (3) raport nie pokazuje, że metoda zwróciła mniej niż 10 różnych źródeł; (4) `make` zamienia każdy kod błędu na 2, więc rozróżnienie 1 i 2 widać tylko przy uruchomieniu modułu wprost.
+Znane ograniczenia: (1) wynik obejmuje 34 z 50 pytań, bo pytania M3 i M4 nie mają źródeł; (2) q013 i q025 mają po 105 źródeł, więc ich recall@10 nie przekroczy 0,1; (3) `make` zamienia każdy kod błędu na 2, więc rozróżnienie 1 i 2 widać tylko przy uruchomieniu modułu wprost.
 Testy napisał Claude Opus, kod Gemini (Antigravity), poprawki po recenzji Claude Opus.
