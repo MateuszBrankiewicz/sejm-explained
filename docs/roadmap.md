@@ -68,6 +68,7 @@ Tydzień 3 — schemat i raport
 - [x] Przy wypowiedzi i głosie zapisywać klub z dnia wypowiedzi/głosowania, a nie obecny klub posła. HTML klubu nie podaje, więc historia jest odtwarzana z głosów i migawki listy posłów (`rebuild_memberships`, widok `statement_club`).
 - [x] Normalizacja: HTML → czysty tekst + metadane + link do źródła. Wczytywanie do bazy: `make load` (posłowie, posiedzenia, wypowiedzi z segmentami), idempotentne; dzień 2026-11-18 wczytany w całości (387 wypowiedzi).
 - [x] Dzielenie na fragmenty: segment do 1500 znaków = jeden fragment, dłuższe dzielone między zdaniami z zakładką ok. 200 znaków (rozmiar na razie „na oko”, mierzymy w M2). Tabela `chunk` i widok `chunk_source`, przebudowa w `make load` zapisuje tylko różnice.
+- [x] Fragmenty interpelacji i odpowiedzi: tabela `interpellation_chunk`, przeliczana w `make load`. Widok `search_source` łączy je z fragmentami wypowiedzi: jedno miejsce do wyszukiwania w M2.
 - [ ] Interpelacje: lista, treść pytań i odpowiedzi w HTML; PDF-y odpowiedzi i filtr danych osobowych przesuwam na później (patrz „Odłożone”). ← kod gotowy (`make fetch-interpellations`, `make load`), lista wczytana (21 988). Zostało pobranie treści (ok. 25,7 tys. zapytań) po zakończeniu `make fetch-all`.
 - [x] **Raport `docs/dane.md`:** ile wypowiedzi, rozkład długości, ilu mówców, ile pustych / dziwnych rekordów, przykłady problemów. Tabele z `make report`, bez interpelacji.
 
@@ -136,6 +137,7 @@ Prawdziwe pytania od ludzi szybciej pokażą, czego brakuje, i zasilą złoty zb
 
 - [ ] VPS z CPU, Docker Compose, limit zapytań na IP, budżet dzienny na API LLM, wyłącznik awaryjny.
 - [ ] Automatyczna aktualizacja danych (cron raz na dobę): nowe posiedzenia + odświeżenie druków, interpelacji i posłów. Przeniesione tu z M7, bo bez tego demo po dwóch tygodniach jest nieaktualne. Nowe fragmenty dostają embeddingi, stare nie są liczone od nowa.
+- [ ] Filtr danych osobowych osób prywatnych w treści pytań i odpowiedzi na interpelacje. **Warunek publicznego demo:** lokalnie indeksujemy wszystko, a w odpowiedziach zdarzają się np. nazwiska osób zatrzymanych.
 - [ ] Data ostatniej aktualizacji widoczna na stronie.
 - [ ] Zapisywanie pytań (bez danych osobowych) → przegląd raz w tygodniu → najciekawsze do złotego zbioru.
 - [ ] Pokazać 5–10 osobom (znajomi dziennikarze / studenci, jeden wpis na X / LinkedIn / wykop).

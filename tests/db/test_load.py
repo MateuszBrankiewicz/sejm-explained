@@ -17,12 +17,12 @@ Contract under test (sejm.db.load):
     - a statement that cannot be loaded (HTML missing from the cache, parse error, memberID not in
       the mp table) is skipped and recorded in failed {num: reason}; the rest of the day is loaded
 - load_cache(conn, raw_dir, term) -> CacheLoad(mps, sittings, days, votings, memberships, prints,
-  interpellations, chunks):
+  interpellations, chunks, interpellation_chunks):
   MP.json, clubs.json and proceedings.json, then every cached day that has transcripts.json, in date order
   (MPs and clubs: tests/db/test_mps.py; votings: tests/db/test_votings.py; memberships:
   tests/db/test_memberships.py; prints, None when prints.json is not cached: tests/db/test_prints.py;
   interpellations, None when interpellations.json is not cached: tests/db/test_interpellations.py;
-  chunks: tests/db/test_chunks.py)
+  chunks: tests/db/test_chunks.py; interpellation_chunks: tests/db/test_interpellation_chunks.py)
 - idempotence (roadmap M1): a second load of the same cache does not change the number of rows
 """
 
@@ -327,6 +327,7 @@ def test_load_cache_reads_mps_sittings_and_every_cached_day(db: Conn, raw_dir: P
         prints=None,  # no prints.json in this cache
         interpellations=None,  # no interpellations.json either
         chunks=ChunkLoad(total=chunks, written=chunks, deleted=0),
+        interpellation_chunks=ChunkLoad(total=0, written=0, deleted=0),
     )
     # the second load gives the same, except that no MP is new and no chunk has to be written
     assert load_cache(db, raw_dir, 10) == dataclasses.replace(
